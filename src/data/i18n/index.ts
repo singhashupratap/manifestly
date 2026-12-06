@@ -1,25 +1,39 @@
 import type { Affirmation, AffirmationCategoryId } from '@/types';
+import { bn } from './bn';
 import { de } from './de';
 import { es } from './es';
 import { fr } from './fr';
 import { hi } from './hi';
 import { pt } from './pt';
+import { ta } from './ta';
+import { te } from './te';
 import type { AffirmationTranslations } from './types';
 
-export type AffirmationLanguage = 'en' | 'hi' | 'es' | 'pt' | 'fr' | 'de';
+export type AffirmationLanguage = 'en' | 'hi' | 'bn' | 'ta' | 'te' | 'es' | 'pt' | 'fr' | 'de';
 /** Grammatical form for languages with gendered words ("masc/fem" in the source text). */
 export type GrammarForm = 'm' | 'f';
 
-export const AFFIRMATION_LANGUAGES: { id: AffirmationLanguage; label: string; native: string; short: string; gendered: boolean }[] = [
-  { id: 'en', label: 'English', native: 'English', short: 'EN', gendered: false },
-  { id: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हिं', gendered: true },
-  { id: 'es', label: 'Spanish', native: 'Español', short: 'ES', gendered: true },
-  { id: 'pt', label: 'Portuguese', native: 'Português', short: 'PT', gendered: true },
-  { id: 'fr', label: 'French', native: 'Français', short: 'FR', gendered: true },
-  { id: 'de', label: 'German', native: 'Deutsch', short: 'DE', gendered: false },
+export const AFFIRMATION_LANGUAGES: {
+  id: AffirmationLanguage;
+  label: string;
+  native: string;
+  short: string;
+  gendered: boolean;
+  /** BCP-47 tag used for text-to-speech voices. */
+  speech: string;
+}[] = [
+  { id: 'en', label: 'English', native: 'English', short: 'EN', gendered: false, speech: 'en-US' },
+  { id: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हिं', gendered: true, speech: 'hi-IN' },
+  { id: 'bn', label: 'Bengali', native: 'বাংলা', short: 'বাং', gendered: false, speech: 'bn-IN' },
+  { id: 'ta', label: 'Tamil', native: 'தமிழ்', short: 'தமி', gendered: true, speech: 'ta-IN' },
+  { id: 'te', label: 'Telugu', native: 'తెలుగు', short: 'తెలు', gendered: true, speech: 'te-IN' },
+  { id: 'es', label: 'Spanish', native: 'Español', short: 'ES', gendered: true, speech: 'es-ES' },
+  { id: 'pt', label: 'Portuguese', native: 'Português', short: 'PT', gendered: true, speech: 'pt-BR' },
+  { id: 'fr', label: 'French', native: 'Français', short: 'FR', gendered: true, speech: 'fr-FR' },
+  { id: 'de', label: 'German', native: 'Deutsch', short: 'DE', gendered: false, speech: 'de-DE' },
 ];
 
-const TABLES: Record<Exclude<AffirmationLanguage, 'en'>, AffirmationTranslations> = { hi, es, pt, fr, de };
+const TABLES: Record<Exclude<AffirmationLanguage, 'en'>, AffirmationTranslations> = { hi, bn, ta, te, es, pt, fr, de };
 
 /** Lookup by affirmation id ("wealth-3"), built once per language on first use. */
 const cache = new Map<AffirmationLanguage, Map<string, string>>();

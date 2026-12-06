@@ -200,6 +200,7 @@ export type PaywallReason =
   | 'dailyLimit'
   | 'milestone'
   | 'customAffirmationLimit'
-  | 'chantCustomTarget';
+  | 'chantCustomTarget'
+  | 'textToSpeech';
 
 export type GateResult = { allowed: true } | { allowed: false; reason: PaywallReason };
