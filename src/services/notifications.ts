@@ -116,7 +116,7 @@ async function doSync() {
         content: {
           title: firstName ? `${reminder.label} affirmation for ${firstName}` : `Your ${reminder.label.toLowerCase()} affirmation`,
           body: pickAffirmationText(daySalt + i * 13 + reminder.hour),
-          data: { kind: 'affirmation', url: '/' },
+          data: { kind: 'affirmation', url: '/home' },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,

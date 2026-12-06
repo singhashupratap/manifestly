@@ -6,7 +6,7 @@ import { useUserStore } from '@/store/useUserStore';
  *  new user                       → Welcome → Onboarding → Sign up → Trial offer → Home
  *  signed out after onboarding    → Sign in
  *  signed in / guest, offer unseen → Trial offer
- *  otherwise                      → Home
+ *  otherwise                      → Home (/home)
  */
 export default function Index() {
   const status = useUserStore((s) => s.auth.status);
@@ -16,5 +16,5 @@ export default function Index() {
     return <Redirect href={completed ? { pathname: '/sign-in', params: { mode: 'login' } } : '/welcome'} />;
   }
   if (!trialOfferSeen) return <Redirect href="/paywall/trial" />;
-  return <Redirect href="/(tabs)" />;
+  return <Redirect href="/home" />;
 }

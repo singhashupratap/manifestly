@@ -44,7 +44,7 @@ src/
   app/                     Expo Router routes
     (onboarding)/          welcome, name, goals, reminders, theme
     (auth)/                sign-in (Apple / Google / Email OTP / Guest)
-    (tabs)/                index (Home), audio, vision, profile
+    (tabs)/                home, audio, vision, profile
     paywall/, theme-studio, player/[id] (meditation player), mind-movie
   components/              UI kit + feature components (audio, vision, journal, profile, paywall…)
   constants/               theme.ts (tokens), backgrounds.ts (themes + packs), products.ts
