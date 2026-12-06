@@ -5,6 +5,7 @@ import { Mic } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MeditationLibrary } from '@/components/audio/MeditationLibrary';
 import { MixerCard } from '@/components/audio/MixerCard';
+import { ReadAloudCard } from '@/components/audio/ReadAloudCard';
 import { RecorderCard, type RecordedTake } from '@/components/audio/RecorderCard';
 import { RecordingRow } from '@/components/audio/RecordingRow';
 import { SaveRecordingSheet } from '@/components/audio/SaveRecordingSheet';
@@ -170,6 +171,7 @@ export default function AudioScreen() {
               )}
             </View>
 
+            <ReadAloudCard />
             <MixerCard />
             <SleepLoopCard
               recordingCount={recordings.length}

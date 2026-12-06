@@ -26,7 +26,7 @@ import { canUseCustomChantTarget, hasPro } from '@/features/gating';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall, useGate } from '@/hooks/useGate';
 import { toDayKey } from '@/lib/dates';
-import { personalize } from '@/lib/text';
+import { personalize, scriptSafeStyle } from '@/lib/text';
 import { haptic } from '@/services/haptics';
 import { toAffirmation, useAffirmationStore } from '@/store/useAffirmationStore';
 import { CHANT_TARGETS, MAX_CHANT_TARGET, chantStreak, useChantStore } from '@/store/useChantStore';
@@ -219,7 +219,7 @@ export default function ChantScreen() {
         />
       </ScrollView>
 
-      <AppText variant="affirmationSerif" color="#FFFFFF" align="center" style={styles.mantra} numberOfLines={4}>
+      <AppText variant="affirmationSerif" color="#FFFFFF" align="center" style={[styles.mantra, scriptSafeStyle(text, 22)]} numberOfLines={4}>
         {text}
       </AppText>
 

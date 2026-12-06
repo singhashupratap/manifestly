@@ -101,6 +101,9 @@ Free users get a real taste of Pro instead of hard walls:
 - **Milestone offer:** completing the daily ritual shows a Pro offer at most once every 3 days.
 - **Pro only:** changing a meditation's music, sleep timer, offline downloads.
 - **Own affirmations:** free users can write 1; Pro is unlimited.
+- **Read Aloud (text-to-speech, My Voice tab):** free users hear a 1-line sample; Pro reads any
+  number of affirmations in the chosen language, with repeat, speed, voice and background music.
+  Uses the phone's built-in voices (`expo-speech`), so it works offline at no cost.
 - **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
 
 ## Country pricing
@@ -113,8 +116,8 @@ Profile → Developer → Price country.
 
 ## Affirmation languages
 
-Home affirmations are available in English, Hindi, Spanish, Portuguese, French and German
-(`src/data/i18n/`). Gendered words are written `masc/fem` and resolved by the user's
+Home affirmations are available in English, Hindi, Bengali, Tamil, Telugu, Spanish, Portuguese,
+French and German (`src/data/i18n/`). Indian-script text uses the phone's system font so letters join correctly. Gendered words are written `masc/fem` and resolved by the user's
 "Speak to me as" choice. Each translation list must match the English list's order.
 
 All limits live in `src/features/gating.ts`.

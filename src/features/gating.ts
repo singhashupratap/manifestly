@@ -19,6 +19,7 @@ import { addDays, toDayKey } from '@/lib/dates';
  * | Affirmation categories | 1 (`everyday`)           | All                                 |
  * | Custom affirmations    | 1                        | Unlimited                           |
  * | Chant counter          | Preset targets           | + custom targets                    |
+ * | Read aloud (TTS)       | 1 sample line            | Full read-aloud sessions            |
  * | Daily reminders        | 1 per day                | Unlimited custom schedule           |
  * | Backgrounds            | 5 free (+ bought packs)  | All premium                         |
  * | Own-voice recordings   | Max 3, 2 free beds       | Unlimited + sound library + timer   |
@@ -93,6 +94,10 @@ export function canAddCustomAffirmation(tier: PlanTier, currentCount: number): G
 /** How many of the user's own affirmations the plan shows (oldest first); Infinity for Pro. */
 export function visibleCustomAffirmations(tier: PlanTier): number {
   return hasPro(tier) ? Number.POSITIVE_INFINITY : FREE_LIMITS.maxCustomAffirmations;
+}
+
+export function canUseTextToSpeech(tier: PlanTier): GateResult {
+  return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'textToSpeech' };
 }
 
 export function canUseCustomChantTarget(tier: PlanTier): GateResult {
@@ -173,6 +178,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Affirmations per day', free: '10', pro: 'Unlimited' },
   { label: 'Affirmation categories', free: '1 basic', pro: 'All 8' },
   { label: 'Your own affirmations', free: '1', pro: 'Unlimited' },
+  { label: 'Read aloud in 9 languages', free: 'Sample', pro: '✓' },
   { label: 'Chant counter targets', free: '10 · 21 · 51 · 100 · 108', pro: '+ any custom target' },
   { label: 'Daily reminders', free: '1 per day', pro: 'Unlimited' },
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
@@ -207,5 +213,6 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
   customAffirmationLimit: { title: 'Write Every Affirmation You Need', subtitle: 'Free includes 1 personal affirmation. Pro lets you add unlimited.' },
   chantCustomTarget: { title: 'Set Any Chant Target', subtitle: 'Choose your own number — 11, 1,008 or anything in between.' },
+  textToSpeech: { title: 'Let Your Affirmations Be Read to You', subtitle: 'A calm voice reads them aloud in 9 languages, over soothing music. Perfect for bedtime.' },
   milestone: { title: 'You Completed Your Ritual!', subtitle: 'Lock in the habit with every meditation, sound and affirmation category.' },
 };
