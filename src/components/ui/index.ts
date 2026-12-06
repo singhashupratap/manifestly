@@ -5,3 +5,4 @@ export * from './GlassCard';
 export * from './IconButton';
 export * from './PressableScale';
 export * from './TextField';
+export * from './BottomSheet';

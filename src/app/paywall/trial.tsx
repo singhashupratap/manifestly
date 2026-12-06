@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Sparkles, X } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedGradient } from '@/components/backgrounds/AnimatedGradient';
+import { subscriptionDisclosure } from '@/components/paywall/disclosure';
 import { LegalFooter } from '@/components/paywall/LegalFooter';
 import { PlanSelector } from '@/components/paywall/PlanSelector';
 import { TrialTimeline } from '@/components/paywall/TrialTimeline';
@@ -53,12 +54,6 @@ export default function TrialPaywall() {
   const onRestore = async () => {
     if (await restore()) router.replace('/(tabs)');
   };
-
-  const period = plan === 'yearly' ? 'year' : 'month';
-  const account = Platform.OS === 'ios' ? 'Apple ID' : 'Google Play';
-  const disclosure = selected.hasFreeTrial
-    ? `${TRIAL_LENGTH_DAYS} days free, then ${selected.priceString}/${period}. Payment is charged to your ${account} account when the trial ends. Subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your store account settings.`
-    : `${selected.priceString}/${period}, renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your store account settings.`;
 
   return (
     <View style={styles.root}>
@@ -126,7 +121,7 @@ export default function TrialPaywall() {
           testID="start-trial"
         />
         <AppText variant="caption" tone="subtle" align="center" style={styles.disclosure}>
-          {disclosure}
+          {subscriptionDisclosure(selected)}
         </AppText>
         <LegalFooter onRestore={onRestore} restoring={restoring} />
       </View>

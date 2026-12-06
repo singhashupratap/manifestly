@@ -1,0 +1,192 @@
+import { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
+import { AffirmationFeed } from '@/components/affirmation/AffirmationFeed';
+import { CategorySheet, type FeedChoice } from '@/components/home/CategorySheet';
+import { GratitudeSheet } from '@/components/home/GratitudeSheet';
+import { RitualCard } from '@/components/home/RitualCard';
+import { StreakBadge } from '@/components/home/StreakBadge';
+import { useTabBarSpace } from '@/components/navigation/TabBar';
+import { AppText } from '@/components/ui';
+import { TAB_ROUTES } from '@/constants/routes';
+import { spacing } from '@/constants/theme';
+import { categoriesForGoals, getCategory } from '@/data/affirmations';
+import { buildFeed, type FeedSource } from '@/features/affirmationFeed';
+import { canUseCategory } from '@/features/gating';
+import { useActiveTheme } from '@/hooks/useActiveTheme';
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { useEntitlement } from '@/hooks/useEntitlement';
+import { useGate } from '@/hooks/useGate';
+import { useShareAffirmation } from '@/hooks/useShareAffirmation';
+import { greetingFor, toDayKey } from '@/lib/dates';
+import { personalize } from '@/lib/text';
+import { haptic } from '@/services/haptics';
+import { selectDisplayStreak, selectTodayRitual, useProgressStore } from '@/store/useProgressStore';
+import { useUserStore } from '@/store/useUserStore';
+import type { Affirmation, RitualStep } from '@/types';
+
+/** Seconds a card must stay on screen to count as "read". */
+const READ_DWELL_MS = 4000;
+
+/** Screen 5 — Home dashboard ("Today"). */
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
+  const { colors } = useAppTheme();
+  const theme = useActiveTheme();
+  const { tier } = useEntitlement();
+  const guard = useGate();
+
+  const firstName = useUserStore((s) => s.profile.firstName);
+  const goals = useUserStore((s) => s.profile.goals);
+  const font = useUserStore((s) => s.preferences.affirmationFont);
+  const feedCategories = useUserStore((s) => s.preferences.feedCategories);
+
+  const ritual = useProgressStore(useShallow(selectTodayRitual));
+  const streak = useProgressStore(selectDisplayStreak);
+  const favorites = useProgressStore((s) => s.favorites);
+
+  // Restore a single chosen category across launches; anything else is the goal-based mix.
+  const [choice, setChoice] = useState<FeedChoice>(() => {
+    const [only] = feedCategories;
+    const isGoalMix = feedCategories.every((c) => c === 'everyday' || (goals as string[]).includes(c));
+    return feedCategories.length === 1 && !isGoalMix ? { kind: 'category', id: only } : { kind: 'mix' };
+  });
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [gratitudeOpen, setGratitudeOpen] = useState(false);
+  const { share, element: shareElement } = useShareAffirmation(theme, font);
+
+  const day = toDayKey();
+  const source: FeedSource = useMemo(() => {
+    if (choice.kind === 'favorites') return { kind: 'favorites', ids: favorites };
+    if (choice.kind === 'category') return { kind: 'mix', categories: [choice.id] };
+    return { kind: 'mix', categories: categoriesForGoals(goals) };
+  }, [choice, favorites, goals]);
+  // Favourites are read once per open so un-hearting a card doesn't yank it from under the user.
+  const favoritesKey = choice.kind === 'favorites' ? 'fav' : 'feed';
+  const items = useMemo(
+    () => buildFeed(source, tier, day),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [favoritesKey, choice, goals, tier, day],
+  );
+
+  const categoryLabel =
+    choice.kind === 'favorites' ? 'Favourites' : choice.kind === 'category' ? getCategory(choice.id).title : 'My Mix';
+
+  const completeStep = useCallback((step: RitualStep) => {
+    const { ritualJustCompleted } = useProgressStore.getState().completeRitualStep(step);
+    if (ritualJustCompleted) haptic.success();
+  }, []);
+
+  // Reading counts after a short dwell on the card while Home is focused.
+  useFocusEffect(
+    useCallback(() => {
+      if (ritual.affirmation) return undefined;
+      const t = setTimeout(() => completeStep('affirmation'), READ_DWELL_MS);
+      return () => clearTimeout(t);
+    }, [ritual.affirmation, completeStep]),
+  );
+
+  const onPageViewed = useCallback(
+    (index: number) => {
+      useProgressStore.getState().recordAffirmationViewed();
+      if (index > 0) completeStep('affirmation');
+    },
+    [completeStep],
+  );
+
+  const onStepPress = (step: RitualStep) => {
+    if (step === 'affirmation') completeStep('affirmation');
+    else if (step === 'audio') router.navigate(TAB_ROUTES.audio);
+    else setGratitudeOpen(true);
+  };
+
+  const onChoose = (next: FeedChoice) => {
+    if (next.kind === 'category') {
+      const gate = canUseCategory(tier, next.id);
+      if (!gate.allowed) {
+        setCategoriesOpen(false);
+        guard(gate);
+        return;
+      }
+      useUserStore.getState().setFeedCategories([next.id]);
+    } else if (next.kind === 'mix') {
+      const allowed = categoriesForGoals(goals).filter((c) => canUseCategory(tier, c).allowed);
+      useUserStore.getState().setFeedCategories(allowed);
+    }
+    setChoice(next);
+    setCategoriesOpen(false);
+  };
+
+  const onToggleFavorite = (a: Affirmation) => {
+    useProgressStore.getState().toggleFavorite(a.id);
+  };
+
+  const greeting = `${greetingFor()}${firstName ? `, ${firstName}` : ''}`;
+  const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm, paddingBottom: tabSpace }]}>
+      <Animated.View entering={FadeInDown.duration(400)} style={styles.header}>
+        <View style={styles.flex}>
+          <AppText variant="overline" tone="subtle">
+            {dateLabel}
+          </AppText>
+          <AppText variant="title" numberOfLines={1} accessibilityRole="header">
+            {greeting}
+          </AppText>
+        </View>
+        <StreakBadge days={streak} />
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.delay(80).duration(400)}>
+        <RitualCard ritual={ritual} onStepPress={onStepPress} />
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.delay(160).duration(400)} style={styles.feed}>
+        <AffirmationFeed
+          items={items}
+          theme={theme}
+          font={font}
+          firstName={firstName}
+          favorites={favorites}
+          categoryLabel={categoryLabel}
+          emptyMessage={choice.kind === 'favorites' ? 'Tap the heart on any affirmation to save it here.' : undefined}
+          onToggleFavorite={onToggleFavorite}
+          onShare={(a) => share(personalize(a.text, firstName))}
+          onOpenThemes={() => router.push('/theme-studio')}
+          onOpenCategories={() => setCategoriesOpen(true)}
+          onPageViewed={onPageViewed}
+        />
+      </Animated.View>
+
+      <CategorySheet
+        visible={categoriesOpen}
+        onClose={() => setCategoriesOpen(false)}
+        tier={tier}
+        current={choice}
+        favoritesCount={favorites.length}
+        onChoose={onChoose}
+      />
+      <GratitudeSheet
+        visible={gratitudeOpen}
+        onClose={() => setGratitudeOpen(false)}
+        onComplete={() => {
+          setGratitudeOpen(false);
+          completeStep('gratitude');
+        }}
+      />
+      {shareElement}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, paddingHorizontal: spacing.md, gap: spacing.md },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xs },
+  flex: { flex: 1 },
+  feed: { flex: 1 },
+});
