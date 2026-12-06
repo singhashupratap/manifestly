@@ -2,18 +2,18 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Clapperboard, Crown, MoreHorizontal, Plus } from 'lucide-react-native';
+import { Check, ChevronDown, Clapperboard, Crown, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { JournalCalendar, monthOf } from '@/components/journal/JournalCalendar';
 import { JournalEditor } from '@/components/journal/JournalEditor';
 import { JournalInsights } from '@/components/journal/JournalInsights';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
-import { AppText, Button, Chip, IconButton, SegmentedControl } from '@/components/ui';
+import { AppText, BottomSheet, Button, Chip, PressableScale, SegmentedControl } from '@/components/ui';
 import { BoardNameSheet } from '@/components/vision/BoardNameSheet';
 import { VisionGrid } from '@/components/vision/VisionGrid';
 import { VisionItemSheet } from '@/components/vision/VisionItemSheet';
-import { spacing } from '@/constants/theme';
+import { radii, spacing } from '@/constants/theme';
 import { VISION_CATEGORIES } from '@/data/goals';
 import { FREE_LIMITS, canAddBoard, canAddPhoto, canPlayMindMovie, canViewJournalDay, hasPro, remainingPhotoSlots } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -80,6 +80,7 @@ function BoardTab({ tier, guard }: TabProps) {
   const [editing, setEditing] = useState<VisionItem | null>(null);
   const [boardSheet, setBoardSheet] = useState<'create' | 'rename' | null>(null);
   const [importing, setImporting] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const items = filter ? board.items.filter((i) => i.category === filter) : board.items;
   const pro = hasPro(tier);
@@ -135,29 +136,24 @@ function BoardTab({ tier, guard }: TabProps) {
   };
 
   const newBoard = () => {
+    setPickerOpen(false);
     if (!guard(canAddBoard(tier, boards.length))) return;
     setBoardSheet('create');
   };
 
-  const boardMenu = () => {
-    Alert.alert(board.title, undefined, [
-      { text: 'Rename', onPress: () => setBoardSheet('rename') },
-      {
-        text: boards.length > 1 ? 'Delete board' : 'Clear board',
-        style: 'destructive',
-        onPress: () =>
-          Alert.alert(boards.length > 1 ? 'Delete this board?' : 'Clear this board?', 'Its photos will be permanently removed.', [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: boards.length > 1 ? 'Delete' : 'Clear',
-              style: 'destructive',
-              onPress: () => useVisionStore.getState().deleteBoard(board.id).forEach((i) => deleteMedia(i.uri)),
-            },
-          ]),
-      },
+  const deleteBoard = () => {
+    setPickerOpen(false);
+    Alert.alert(boards.length > 1 ? 'Delete this board?' : 'Clear this board?', 'Its photos will be permanently removed.', [
       { text: 'Cancel', style: 'cancel' },
+      {
+        text: boards.length > 1 ? 'Delete' : 'Clear',
+        style: 'destructive',
+        onPress: () => useVisionStore.getState().deleteBoard(board.id).forEach((i) => deleteMedia(i.uri)),
+      },
     ]);
   };
+
+  const photoCount = (n: number) => `${n} ${n === 1 ? 'photo' : 'photos'}`;
 
   return (
     <>
@@ -170,21 +166,40 @@ function BoardTab({ tier, guard }: TabProps) {
       />
 
       <View style={styles.boardRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.flex}>
-          {boards.map((b) => (
-            <Chip key={b.id} label={b.title} selected={b.id === board.id} onPress={() => useVisionStore.getState().setActiveBoard(b.id)} />
-          ))}
-          <Chip
-            label="New board"
-            selected={false}
-            onPress={newBoard}
-            trailing={canAddBoard(tier, boards.length).allowed ? <Plus size={14} color={colors.textMuted} /> : <Crown size={14} color={colors.gold} />}
-          />
-        </ScrollView>
-        <IconButton icon={<MoreHorizontal size={20} color={colors.text} />} onPress={boardMenu} accessibilityLabel="Board options" />
+        <PressableScale
+          onPress={() => setPickerOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Board: ${board.title}, ${photoCount(board.items.length)}. Switch or manage boards`}
+          style={[styles.boardButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <View style={styles.flex}>
+            <AppText variant="overline" tone="subtle">
+              {boards.length > 1 ? `Board ${boards.findIndex((b) => b.id === board.id) + 1} of ${boards.length}` : 'Your board'}
+            </AppText>
+            <AppText variant="heading" numberOfLines={1}>
+              {board.title}
+            </AppText>
+          </View>
+          <AppText variant="caption" tone="muted">
+            {photoCount(board.items.length)}
+          </AppText>
+          <ChevronDown size={18} color={colors.textMuted} />
+        </PressableScale>
+        <PressableScale
+          onPress={addPhotos}
+          disabled={importing}
+          accessibilityRole="button"
+          accessibilityLabel="Add photos"
+          style={[styles.addButton, { backgroundColor: colors.primary }]}
+        >
+          <ImagePlus size={20} color={colors.onPrimary} />
+          <AppText variant="label" color={colors.onPrimary}>
+            Add
+          </AppText>
+        </PressableScale>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipScroll}>
         <Chip label="All" selected={filter === null} onPress={() => setFilter(null)} />
         {VISION_CATEGORIES.map((c) => (
           <Chip key={c.id} label={c.title} emoji={c.emoji} selected={filter === c.id} onPress={() => setFilter(filter === c.id ? null : c.id)} />
@@ -227,6 +242,63 @@ function BoardTab({ tier, guard }: TabProps) {
           setEditing(null);
         }}
       />
+      <BottomSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} title="Vision boards" subtitle="One board per dream works great: home, travel, career…">
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetList}>
+          {boards.map((b) => {
+            const selected = b.id === board.id;
+            return (
+              <PressableScale
+                key={b.id}
+                onPress={() => {
+                  useVisionStore.getState().setActiveBoard(b.id);
+                  setPickerOpen(false);
+                }}
+                hapticStyle="selection"
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={b.title}
+                style={[styles.sheetRow, { backgroundColor: selected ? colors.primarySoft : colors.surface, borderColor: selected ? colors.primary : colors.border }]}
+              >
+                <View style={styles.flex}>
+                  <AppText variant="bodyMedium">{b.title}</AppText>
+                  <AppText variant="caption" tone="muted">
+                    {photoCount(b.items.length)}
+                  </AppText>
+                </View>
+                {selected ? <Check size={18} color={colors.primary} /> : null}
+              </PressableScale>
+            );
+          })}
+          <Button
+            title="New board"
+            variant="outline"
+            size="md"
+            icon={canAddBoard(tier, boards.length).allowed ? <Plus size={18} color={colors.text} /> : <Crown size={18} color={colors.gold} />}
+            onPress={newBoard}
+          />
+          <View style={styles.sheetActions}>
+            <Button
+              title="Rename"
+              variant="secondary"
+              size="md"
+              style={styles.flex}
+              icon={<Pencil size={16} color={colors.text} />}
+              onPress={() => {
+                setPickerOpen(false);
+                setBoardSheet('rename');
+              }}
+            />
+            <Button
+              title={boards.length > 1 ? 'Delete' : 'Clear'}
+              variant="secondary"
+              size="md"
+              style={styles.flex}
+              icon={<Trash2 size={16} color={colors.text} />}
+              onPress={deleteBoard}
+            />
+          </View>
+        </ScrollView>
+      </BottomSheet>
       <BoardNameSheet
         visible={boardSheet !== null}
         mode={boardSheet ?? 'create'}
@@ -282,7 +354,14 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: H_PAD, gap: 2 },
   segment: { paddingHorizontal: H_PAD, paddingTop: spacing.md, paddingBottom: spacing.sm },
   content: { paddingHorizontal: H_PAD, paddingTop: spacing.sm, gap: spacing.md },
-  boardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  boardRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
+  boardButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.xl, borderWidth: 1 },
+  addButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.xl },
   flex: { flex: 1 },
-  chips: { gap: spacing.xs, paddingRight: spacing.sm },
+  chipScroll: { marginHorizontal: -H_PAD, flexGrow: 0 },
+  chips: { gap: spacing.xs, paddingHorizontal: H_PAD },
+  sheetScroll: { flexGrow: 0 },
+  sheetList: { gap: spacing.xs, paddingBottom: spacing.xs },
+  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },
+  sheetActions: { flexDirection: 'row', gap: spacing.xs },
 });

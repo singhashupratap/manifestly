@@ -185,24 +185,36 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
         <View style={styles.hintSlot}>{index === 0 && items.length > 1 ? <SwipeHint color={theme.mutedTextColor} /> : null}</View>
         {current ? (
           <View style={styles.actions}>
-            <RoundAction
-              label="Change background"
-              theme={theme}
-              onPress={props.onOpenThemes}
-              icon={<Palette size={22} color={theme.textColor} />}
-            />
-            <RoundAction label="Write your own affirmation" theme={theme} onPress={props.onAddCustom} icon={<PenLine size={21} color={theme.textColor} />} />
-            <FavoriteButton theme={theme} active={isFavorite} onPress={() => props.onToggleFavorite(current)} />
-            <RoundAction label="Chant this affirmation" theme={theme} onPress={() => props.onChant(current)} icon={<Target size={22} color={theme.textColor} />} />
-            <RoundAction
-              label="Share affirmation"
-              theme={theme}
-              onPress={() => props.onShare(current)}
-              icon={<Share2 size={21} color={theme.textColor} />}
-            />
+            <Labeled text="Theme" theme={theme}>
+              <RoundAction label="Change background" theme={theme} onPress={props.onOpenThemes} icon={<Palette size={22} color={theme.textColor} />} />
+            </Labeled>
+            <Labeled text="Write" theme={theme}>
+              <RoundAction label="Write your own affirmation" theme={theme} onPress={props.onAddCustom} icon={<PenLine size={21} color={theme.textColor} />} />
+            </Labeled>
+            <Labeled text={isFavorite ? 'Saved' : 'Save'} theme={theme}>
+              <FavoriteButton theme={theme} active={isFavorite} onPress={() => props.onToggleFavorite(current)} />
+            </Labeled>
+            <Labeled text="Chant" theme={theme}>
+              <RoundAction label="Chant this affirmation" theme={theme} onPress={() => props.onChant(current)} icon={<Target size={22} color={theme.textColor} />} />
+            </Labeled>
+            <Labeled text="Share" theme={theme}>
+              <RoundAction label="Share affirmation" theme={theme} onPress={() => props.onShare(current)} icon={<Share2 size={21} color={theme.textColor} />} />
+            </Labeled>
           </View>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Icon button with a small caption underneath, so every action is self-explanatory. */
+function Labeled({ text, theme, children }: { text: string; theme: BackgroundTheme; children: React.ReactNode }) {
+  return (
+    <View style={styles.labeled}>
+      {children}
+      <AppText variant="caption" color={theme.mutedTextColor} style={styles.actionLabel} importantForAccessibility="no" accessibilityElementsHidden>
+        {text}
+      </AppText>
     </View>
   );
 }
@@ -274,7 +286,7 @@ function SwipeHint({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: radii.xxl, overflow: 'hidden' },
-  page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, paddingBottom: spacing.xxxl },
+  page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl + spacing.xl },
   upsell: { gap: spacing.md, paddingBottom: spacing.xl },
   crown: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   upsellButton: { alignSelf: 'stretch', marginTop: spacing.sm },
@@ -290,10 +302,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radii.pill,
   },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: spacing.lg, alignItems: 'center', gap: spacing.md },
-  hintSlot: { height: 36, justifyContent: 'flex-end' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: spacing.md, alignItems: 'center', gap: spacing.sm },
+  hintSlot: { height: 28, justifyContent: 'flex-end' },
   hint: { alignItems: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  actions: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs },
+  labeled: { alignItems: 'center', gap: 4, minWidth: 56 },
+  actionLabel: { fontSize: 11, lineHeight: 14 },
   round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   roundLarge: { width: 58, height: 58, borderRadius: 29 },
 });

@@ -31,8 +31,10 @@ export function StatsGrid() {
       {tiles.map(({ Icon, value, label, tint }) => (
         <View key={label} style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]} accessible accessibilityLabel={`${value} ${label}`}>
           <Icon size={18} color={tint} />
-          <AppText variant="title">{value}</AppText>
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="heading" style={styles.value}>
+            {value.toLocaleString()}
+          </AppText>
+          <AppText variant="caption" tone="muted" numberOfLines={2} style={styles.label}>
             {label}
           </AppText>
         </View>
@@ -43,5 +45,7 @@ export function StatsGrid() {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: { flexBasis: '30%', flexGrow: 1, borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: 2 },
+  label: { fontSize: 12, lineHeight: 16 },
+  value: { fontSize: 24, lineHeight: 30, fontVariant: ['tabular-nums'] },
+  tile: { flexBasis: '30%', flexGrow: 1, borderRadius: radii.lg, borderWidth: 1, padding: spacing.sm, paddingLeft: spacing.md, gap: 2 },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Crown, MoonStar, Repeat } from 'lucide-react-native';
-import { AppText, Button, Chip, GlassCard } from '@/components/ui';
+import { AppText, Button, GlassCard, SegmentedControl } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { SLEEP_TIMER_OPTIONS, type SleepTimerMinutes } from '@/data/soundscapes';
 import { canUseSleepTimer } from '@/features/gating';
@@ -38,11 +38,15 @@ export function SleepLoopCard({ onPlayLoop, recordingCount }: { onPlayLoop: () =
           ? 'Your affirmations repeat softly over the music while you drift off — even with the screen locked.'
           : 'Record an affirmation to loop it, or play the background sound on its own.'}
       </AppText>
-      <View style={styles.chips} accessibilityRole="radiogroup">
-        <Chip label="Off" selected={minutes === null} onPress={() => choose(null)} />
-        {SLEEP_TIMER_OPTIONS.map((m) => (
-          <Chip key={m} label={`${m}m`} selected={minutes === m} onPress={() => choose(m)} />
-        ))}
+      <AppText variant="label" tone="muted">
+        Sleep timer
+      </AppText>
+      <View style={styles.chips}>
+        <SegmentedControl
+          options={[{ value: 'off', label: 'Off' }, ...SLEEP_TIMER_OPTIONS.map((m) => ({ value: String(m), label: `${m} min` }))]}
+          value={minutes === null ? 'off' : String(minutes)}
+          onChange={(v) => choose(v === 'off' ? null : (Number(v) as SleepTimerMinutes))}
+        />
       </View>
       <Button
         title={recordingCount > 0 ? 'Play All on Loop' : 'Play Background Sound'}
@@ -57,5 +61,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   desc: { marginTop: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.md },
+  chips: { marginTop: spacing.xs, marginBottom: spacing.md },
 });
