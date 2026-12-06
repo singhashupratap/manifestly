@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
+import { resetAffirmationStore, useAffirmationStore } from './useAffirmationStore';
 import { resetAudioLibraryStore, useAudioLibraryStore } from './useAudioLibraryStore';
+import { resetChantStore, useChantStore } from './useChantStore';
 import { resetJournalStore, useJournalStore } from './useJournalStore';
 import { resetProgressStore, useProgressStore } from './useProgressStore';
 import { useSubscriptionStore } from './useSubscriptionStore';
 import { resetUserStore, useUserStore } from './useUserStore';
 import { resetVisionStore, useVisionStore } from './useVisionStore';
 
+export * from './useAffirmationStore';
 export * from './useAudioLibraryStore';
+export * from './useChantStore';
 export * from './useJournalStore';
 export * from './useProgressStore';
 export * from './useSubscriptionStore';
@@ -20,6 +24,8 @@ const persistedStores = [
   useAudioLibraryStore,
   useVisionStore,
   useJournalStore,
+  useAffirmationStore,
+  useChantStore,
 ] as const;
 
 const allHydrated = () => persistedStores.every((s) => s.persist.hasHydrated());
@@ -47,5 +53,7 @@ export function resetAllStores() {
   resetAudioLibraryStore();
   resetVisionStore();
   resetJournalStore();
+  resetAffirmationStore();
+  resetChantStore();
   useSubscriptionStore.getState().setDemoOverride(null);
 }

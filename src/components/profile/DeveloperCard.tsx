@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { FlaskConical } from 'lucide-react-native';
-import { AppText, Button, GlassCard, SegmentedControl } from '@/components/ui';
+import { AppText, Button, Chip, GlassCard, SegmentedControl } from '@/components/ui';
+import { REGION_PRICES, regionalCatalog } from '@/constants/regionalPricing';
+import { deviceLocale, deviceRegion, useRegionStore } from '@/lib/region';
 import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { config, MOCK_OTP_CODE } from '@/lib/config';
@@ -26,6 +28,16 @@ export function DeveloperCard() {
   const override = useSubscriptionStore((s) => s.demoOverride);
   const realTier = useSubscriptionStore((s) => s.snapshot.tier);
   const [busy, setBusy] = useState<string | null>(null);
+  const regionOverride = useRegionStore((s) => s.override);
+  const region = regionOverride ?? deviceRegion();
+
+  const setRegion = (code: string | null) => {
+    useRegionStore.getState().setOverride(code);
+    // Reload so the paywall shows the new country's prices.
+    useSubscriptionStore.setState({ catalog: null });
+    haptic.selection();
+  };
+  const sample = regionalCatalog(region, deviceLocale()).plans;
 
   const setOverride = (v: Override) => {
     // features/bootstrap reacts to the tier change (plan limits, reminders).
@@ -63,6 +75,18 @@ export function DeveloperCard() {
         <AppText variant="caption" tone="subtle">
           Purchases: {mock ? 'Demo store (instant, local)' : 'RevenueCat'} · Auth: {config.useMockAuth ? `Demo (OTP ${MOCK_OTP_CODE})` : 'Supabase'}
         </AppText>
+        <AppText variant="label" style={styles.section}>
+          Price country
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {regionOverride ? 'Previewing' : 'Detected'}: {region} · {sample.monthly.priceString}/month · {sample.yearly.priceString}/year
+        </AppText>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Chip label={`Auto (${deviceRegion()})`} selected={!regionOverride} onPress={() => setRegion(null)} />
+          {Object.entries(REGION_PRICES).map(([code, r]) => (
+            <Chip key={code} label={`${r.flag} ${code}`} selected={regionOverride === code} onPress={() => setRegion(code)} />
+          ))}
+        </ScrollView>
         {mock ? (
           <View style={styles.actions}>
             <Button title="End trial now" variant="outline" size="md" loading={busy === 'trial'} onPress={() => run('trial', demo.expireTrialNow, 'The trial ended. It converts to a paid plan unless cancelled.')} />
@@ -78,5 +102,7 @@ export function DeveloperCard() {
 const styles = StyleSheet.create({
   body: { gap: spacing.sm },
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  section: { marginTop: spacing.sm },
+  chips: { gap: spacing.xs },
   actions: { gap: spacing.sm, marginTop: spacing.xs },
 });

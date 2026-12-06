@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Check, Crown, Heart, Shuffle } from 'lucide-react-native';
+import { Check, Crown, Heart, PenLine, Shuffle } from 'lucide-react-native';
 import { AppText, BottomSheet, PressableScale } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
 import { AFFIRMATION_CATEGORIES } from '@/data/affirmations';
@@ -7,7 +7,7 @@ import { canUseCategory } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import type { AffirmationCategoryId, PlanTier } from '@/types';
 
-export type FeedChoice = { kind: 'mix' } | { kind: 'favorites' } | { kind: 'category'; id: AffirmationCategoryId };
+export type FeedChoice = { kind: 'mix' } | { kind: 'favorites' } | { kind: 'custom' } | { kind: 'category'; id: AffirmationCategoryId };
 
 export interface CategorySheetProps {
   visible: boolean;
@@ -15,10 +15,11 @@ export interface CategorySheetProps {
   tier: PlanTier;
   current: FeedChoice;
   favoritesCount: number;
+  customCount: number;
   onChoose: (choice: FeedChoice) => void;
 }
 
-export function CategorySheet({ visible, onClose, tier, current, favoritesCount, onChoose }: CategorySheetProps) {
+export function CategorySheet({ visible, onClose, tier, current, favoritesCount, customCount, onChoose }: CategorySheetProps) {
   const { colors } = useAppTheme();
   const isCurrent = (c: FeedChoice) =>
     c.kind === current.kind && (c.kind !== 'category' || (current.kind === 'category' && current.id === c.id));
@@ -42,6 +43,15 @@ export function CategorySheet({ visible, onClose, tier, current, favoritesCount,
           title="Favourites"
           subtitle={favoritesCount > 0 ? `${favoritesCount} saved` : 'Tap ♥ on any affirmation'}
           left={<Heart size={20} color="#F2557A" />}
+          locked={false}
+        />
+        <Row
+          isCurrent={isCurrent}
+          onChoose={onChoose}
+          choice={{ kind: 'custom' }}
+          title="My Affirmations"
+          subtitle={customCount > 0 ? `${customCount} written by you` : 'Write your own'}
+          left={<PenLine size={20} color={colors.primary} />}
           locked={false}
         />
         {AFFIRMATION_CATEGORIES.map((c) => (

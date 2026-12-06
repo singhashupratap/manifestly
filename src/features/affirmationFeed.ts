@@ -3,7 +3,10 @@ import { canUseCategory } from '@/features/gating';
 import { daySeed, toDayKey } from '@/lib/dates';
 import type { Affirmation, AffirmationCategoryId, PlanTier } from '@/types';
 
-export type FeedSource = { kind: 'mix'; categories: AffirmationCategoryId[] } | { kind: 'favorites'; ids: string[] };
+export type FeedSource =
+  | { kind: 'mix'; categories: AffirmationCategoryId[] }
+  | { kind: 'favorites'; ids: string[] }
+  | { kind: 'custom' };
 
 function seededShuffle<T>(items: T[], seed: number): T[] {
   const out = [...items];
@@ -27,12 +30,14 @@ export interface FeedItem {
 /**
  * Builds the Home feed: only categories the plan unlocks, in a stable per-day order so
  * "today's affirmation" stays the same all day. Repeats the pool so swiping never dead-ends.
+ * The user's own affirmations (`custom`, already limited to what the plan shows) come first.
  */
-export function buildFeed(source: FeedSource, tier: PlanTier, day: string = toDayKey()): FeedItem[] {
+export function buildFeed(source: FeedSource, tier: PlanTier, day: string = toDayKey(), custom: Affirmation[] = []): FeedItem[] {
   let pool: Affirmation[];
+  if (source.kind === 'custom') return custom.map((a) => ({ key: a.id, affirmation: a }));
   if (source.kind === 'favorites') {
     const order = new Map(source.ids.map((id, i) => [id, i]));
-    pool = AFFIRMATIONS.filter((a) => order.has(a.id) && canUseCategory(tier, a.category).allowed).sort(
+    pool = [...custom, ...AFFIRMATIONS].filter((a) => order.has(a.id) && canUseCategory(tier, a.category).allowed).sort(
       (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0),
     );
     return pool.map((a) => ({ key: a.id, affirmation: a }));
@@ -44,7 +49,8 @@ export function buildFeed(source: FeedSource, tier: PlanTier, day: string = toDa
     daySeed(day),
   );
   const rounds = pool.length < 20 ? 4 : 2;
-  return Array.from({ length: rounds }, (_, r) => (r === 0 ? pool : seededShuffle(pool, daySeed(day) + r))).flatMap(
+  const own = custom.map((a) => ({ key: `own-${a.id}`, affirmation: a }));
+  return own.concat(Array.from({ length: rounds }, (_, r) => (r === 0 ? pool : seededShuffle(pool, daySeed(day) + r))).flatMap(
     (round, r) => round.map((a) => ({ key: `${r}-${a.id}`, affirmation: a })),
-  );
+  ));
 }

@@ -100,5 +100,21 @@ Free users get a real taste of Pro instead of hard walls:
 - **Affirmations:** 10 per day, then an "unlock unlimited" page in the feed.
 - **Milestone offer:** completing the daily ritual shows a Pro offer at most once every 3 days.
 - **Pro only:** changing a meditation's music, sleep timer, offline downloads.
+- **Own affirmations:** free users can write 1; Pro is unlimited.
+- **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
+
+## Country pricing
+
+The App Store and Play Store show each user the price for their country, and RevenueCat
+passes that price to the app. Set your prices per country in App Store Connect and the
+Play Console. `src/constants/regionalPricing.ts` holds matching local prices for Demo Mode
+and for the moment before store prices load. Preview another country in
+Profile → Developer → Price country.
+
+## Affirmation languages
+
+Home affirmations are available in English, Hindi, Spanish, Portuguese, French and German
+(`src/data/i18n/`). Gendered words are written `masc/fem` and resolved by the user's
+"Speak to me as" choice. Each translation list must match the English list's order.
 
 All limits live in `src/features/gating.ts`.

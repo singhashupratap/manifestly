@@ -9,10 +9,9 @@ import Purchases, {
   type PurchasesPackage,
   type PurchasesStoreProduct,
 } from 'react-native-purchases';
-import { THEME_PACKS, getPackByProductId, getThemePack } from '@/constants/backgrounds';
+import { getPackByProductId, getThemePack } from '@/constants/backgrounds';
 import {
   DEFAULT_OFFERING_ID,
-  FALLBACK_PLANS,
   PRO_ENTITLEMENT_ID,
   SUBSCRIPTION_PRODUCT_IDS,
   THEME_PACK_PRODUCT_IDS,
@@ -21,6 +20,8 @@ import {
 } from '@/constants/products';
 import { config } from '@/lib/config';
 import type { BillingPlan, PlanTier, ThemePackId } from '@/types';
+import { regionalCatalog } from '@/constants/regionalPricing';
+import { activeRegion, deviceLocale } from '@/lib/region';
 
 // ─── Public contract ────────────────────────────────────────────────────────────
 
@@ -71,9 +72,6 @@ export const STORE_SUBSCRIPTIONS_URL = Platform.select({
   ios: 'https://apps.apple.com/account/subscriptions',
   default: 'https://play.google.com/store/account/subscriptions',
 });
-
-const fallbackPackPrices = (): Record<ThemePackId, string> =>
-  Object.fromEntries(THEME_PACKS.map((p) => [p.id, p.fallbackPrice])) as Record<ThemePackId, string>;
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
 
@@ -168,7 +166,7 @@ class RevenueCatPurchasesService implements PurchasesService {
       undefined;
     this.packages = { monthly: monthlyPkg, yearly: yearlyPkg };
 
-    const packPrices = fallbackPackPrices();
+    const packPrices = regionalCatalog(activeRegion(), deviceLocale()).packPrices;
     try {
       const products = await Purchases.getProducts(THEME_PACK_PRODUCT_IDS, PRODUCT_CATEGORY.NON_SUBSCRIPTION);
       for (const product of products) {
@@ -184,10 +182,10 @@ class RevenueCatPurchasesService implements PurchasesService {
 
     return {
       plans: {
-        monthly: monthlyPkg ? planDisplay('monthly', monthlyPkg.product, null) : FALLBACK_PLANS.monthly,
+        monthly: monthlyPkg ? planDisplay('monthly', monthlyPkg.product, null) : regionalCatalog(activeRegion(), deviceLocale()).plans.monthly,
         yearly: yearlyPkg
           ? planDisplay('yearly', yearlyPkg.product, monthlyPkg?.product ?? null)
-          : FALLBACK_PLANS.yearly,
+          : regionalCatalog(activeRegion(), deviceLocale()).plans.yearly,
       },
       packPrices,
     };
@@ -324,11 +322,8 @@ class MockPurchasesService implements PurchasesService {
     const ledger = await this.load();
     const trial = !ledger.hasUsedTrial;
     return {
-      plans: {
-        monthly: { ...FALLBACK_PLANS.monthly, hasFreeTrial: trial },
-        yearly: { ...FALLBACK_PLANS.yearly, hasFreeTrial: trial },
-      },
-      packPrices: fallbackPackPrices(),
+      // Demo store: local prices for the user's country (the real stores do this themselves).
+      ...regionalCatalog(activeRegion(), deviceLocale(), trial),
     };
   }
 

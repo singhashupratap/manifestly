@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { AppText, IconButton } from '@/components/ui';
 import { spacing } from '@/constants/theme';
+import { localizedText } from '@/data/i18n';
 import { buildFeed } from '@/features/affirmationFeed';
 import { canPlayMindMovie } from '@/features/gating';
 import { useEntitlement } from '@/hooks/useEntitlement';
@@ -42,10 +43,12 @@ export default function MindMovieScreen() {
   const items = useVisionStore(useShallow(selectAllVisionItems));
   const firstName = useUserStore((s) => s.profile.firstName);
   const categories = useUserStore((s) => s.preferences.feedCategories);
+  const language = useUserStore((s) => s.preferences.affirmationLanguage);
+  const form = useUserStore((s) => s.preferences.grammarForm);
 
   const lines = useMemo(
-    () => buildFeed({ kind: 'mix', categories }, tier).map((f) => personalize(f.affirmation.text, firstName)),
-    [categories, tier, firstName],
+    () => buildFeed({ kind: 'mix', categories }, tier).map((f) => personalize(localizedText(f.affirmation, language, form), firstName)),
+    [categories, tier, firstName, language, form],
   );
 
   const [index, setIndex] = useState(0);

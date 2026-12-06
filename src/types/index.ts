@@ -25,6 +25,8 @@ export interface Affirmation {
   /** May contain `{name}`, replaced with the user's first name at render time. */
   text: string;
   category: AffirmationCategoryId;
+  /** Written by the user (shown as written, never translated). */
+  custom?: boolean;
 }
 
 export type ReminderSlot = 'morning' | 'midday' | 'night' | 'custom';
@@ -196,6 +198,8 @@ export type PaywallReason =
   | 'profile'
   | 'meditationPreview'
   | 'dailyLimit'
-  | 'milestone';
+  | 'milestone'
+  | 'customAffirmationLimit'
+  | 'chantCustomTarget';
 
 export type GateResult = { allowed: true } | { allowed: false; reason: PaywallReason };

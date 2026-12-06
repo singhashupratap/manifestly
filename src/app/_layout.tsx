@@ -58,6 +58,7 @@ export default function RootLayout() {
           <Stack.Screen name="theme-studio" options={{ presentation: 'modal' }} />
           <Stack.Screen name="player/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="mind-movie" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="chant" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="auth/callback" options={{ animation: 'none' }} />
         </Stack>
       </ThemeProvider>
