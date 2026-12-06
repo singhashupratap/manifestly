@@ -156,3 +156,9 @@ export async function cancelTrialReminder() {
   if (Platform.OS === 'web') return;
   await cancelKind('trial');
 }
+
+/** Cancels every scheduled notification (used on Delete Account / data reset). */
+export async function cancelAllNotifications() {
+  if (Platform.OS === 'web') return;
+  await Notifications.cancelAllScheduledNotificationsAsync();
+}
