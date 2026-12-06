@@ -1,0 +1,151 @@
+import { useEffect, useState } from 'react';
+import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
+import { BellOff, BellRing, Crown, Plus, Trash2 } from 'lucide-react-native';
+import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
+import { spacing } from '@/constants/theme';
+import { canAddReminder, hasPro } from '@/features/gating';
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { useEntitlement } from '@/hooks/useEntitlement';
+import { useGate } from '@/hooks/useGate';
+import { formatTime } from '@/lib/dates';
+import { haptic } from '@/services/haptics';
+import { deliverableReminders, getNotificationPermission, requestNotificationPermission, syncReminders } from '@/services/notifications';
+import { useUserStore } from '@/store/useUserStore';
+import type { Reminder } from '@/types';
+import { TimePickerSheet, type TimeValue } from './TimePickerSheet';
+
+const NEW_REMINDER: TimeValue = { hour: 18, minute: 0, label: 'Evening' };
+
+/** Daily affirmation reminder schedule. Free delivers the earliest one; Pro delivers all. */
+export function ReminderSettings() {
+  const { colors } = useAppTheme();
+  const { tier } = useEntitlement();
+  const guard = useGate();
+  const reminders = useUserStore((s) => s.reminders);
+  const permission = useUserStore((s) => s.notificationPermission);
+  const [editing, setEditing] = useState<Reminder | 'new' | null>(null);
+
+  useEffect(() => {
+    void getNotificationPermission();
+  }, []);
+
+  const delivered = new Set(deliverableReminders(reminders, tier).map((r) => r.id));
+  const activeCount = reminders.filter((r) => r.enabled).length;
+
+  const toggle = (r: Reminder, enabled: boolean) => {
+    if (!guard(useUserStore.getState().updateReminder(r.id, { enabled }))) return;
+    void syncReminders();
+  };
+
+  const add = () => {
+    if (!guard(canAddReminder(tier, activeCount))) return;
+    setEditing('new');
+  };
+
+  const remove = (r: Reminder) =>
+    Alert.alert('Remove reminder?', `${r.label} at ${formatTime(r.hour, r.minute)}`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          useUserStore.getState().removeReminder(r.id);
+          void syncReminders();
+        },
+      },
+    ]);
+
+  const submit = async (v: TimeValue) => {
+    if (editing === 'new') {
+      if (!guard(useUserStore.getState().addReminder(v))) return;
+    } else if (editing) {
+      useUserStore.getState().updateReminder(editing.id, v);
+    }
+    setEditing(null);
+    haptic.success();
+    if (permission !== 'granted') await requestNotificationPermission();
+    await syncReminders();
+  };
+
+  return (
+    <View style={styles.wrap}>
+      {permission === 'denied' ? (
+        <PressableScale onPress={() => Linking.openSettings()} accessibilityRole="button" style={[styles.banner, { backgroundColor: colors.primarySoft }]}>
+          <BellOff size={18} color={colors.primary} />
+          <AppText variant="caption" style={styles.flex}>
+            Notifications are off. Tap to enable them in Settings so your affirmations can reach you.
+          </AppText>
+        </PressableScale>
+      ) : permission === 'undetermined' && reminders.length > 0 ? (
+        <Button
+          title="Turn on reminders"
+          variant="secondary"
+          size="md"
+          icon={<BellRing size={18} color={colors.primary} />}
+          onPress={async () => {
+            await requestNotificationPermission();
+            await syncReminders();
+          }}
+        />
+      ) : null}
+
+      {reminders.map((r) => {
+        const paused = r.enabled && !delivered.has(r.id);
+        return (
+          <View key={r.id} style={[styles.row, { borderColor: colors.border }]}>
+            <PressableScale onPress={() => setEditing(r)} style={styles.flex} hapticStyle="selection" accessibilityLabel={`${r.label}, ${formatTime(r.hour, r.minute)}. Edit time`}>
+              <AppText variant="heading" color={r.enabled ? colors.text : colors.textSubtle}>
+                {formatTime(r.hour, r.minute)}
+              </AppText>
+              <View style={styles.labelRow}>
+                <AppText variant="caption" tone="muted">
+                  {r.label}
+                </AppText>
+                {paused ? (
+                  <View style={styles.paused}>
+                    <Crown size={12} color={colors.gold} />
+                    <AppText variant="caption" color={colors.gold}>
+                      Paused on Free
+                    </AppText>
+                  </View>
+                ) : null}
+              </View>
+            </PressableScale>
+            <IconButton icon={<Trash2 size={18} color={colors.textMuted} />} variant="plain" onPress={() => remove(r)} accessibilityLabel={`Remove ${r.label} reminder`} />
+            <Switch value={r.enabled} onValueChange={(v) => toggle(r, v)} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel={`${r.label} reminder`} />
+          </View>
+        );
+      })}
+
+      <Button
+        title="Add reminder"
+        variant="ghost"
+        size="md"
+        icon={canAddReminder(tier, activeCount).allowed ? <Plus size={18} color={colors.primary} /> : <Crown size={18} color={colors.gold} />}
+        onPress={add}
+      />
+      {!hasPro(tier) ? (
+        <AppText variant="caption" tone="muted" align="center">
+          Free includes 1 daily reminder. Pro delivers your whole schedule.
+        </AppText>
+      ) : null}
+
+      <TimePickerSheet
+        visible={editing !== null}
+        title={editing === 'new' ? 'New reminder' : 'Edit reminder'}
+        initial={editing && editing !== 'new' ? { hour: editing.hour, minute: editing.minute, label: editing.label } : NEW_REMINDER}
+        onClose={() => setEditing(null)}
+        onSubmit={submit}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: spacing.sm },
+  flex: { flex: 1 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  paused: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+});

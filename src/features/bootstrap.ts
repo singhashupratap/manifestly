@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { router, type Href } from 'expo-router';
+import { auth } from '@/services/auth';
+import { getNotificationPermission, cancelTrialReminder, syncReminders } from '@/services/notifications';
+import { purchases } from '@/services/purchases';
+import { selectTier, useSubscriptionStore } from '@/store/useSubscriptionStore';
+import { useUserStore } from '@/store/useUserStore';
+
+/** Routes a notification may open. Anything else falls back to Home. */
+const NOTIFICATION_ROUTES = new Set(['/', '/profile', '/audio', '/vision']);
+
+function openFromNotification(response: Notifications.NotificationResponse | null) {
+  if (!response) return;
+  const url = (response.notification.request.content.data as { url?: unknown } | null)?.url;
+  const target = typeof url === 'string' && NOTIFICATION_ROUTES.has(url) ? url : '/';
+  if (useUserStore.getState().onboarding.completed) router.push(target as Href);
+}
+
+/**
+ * One-time app startup once fonts and persisted stores are ready:
+ * purchases, session restore, plan-change side effects, reminder refresh and notification taps.
+ */
+export function useAppBootstrap(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const cleanups: (() => void)[] = [];
+
+    const userId = useUserStore.getState().auth.user?.id ?? null;
+    useSubscriptionStore
+      .getState()
+      .initialize(userId && !userId.startsWith('demo-') ? userId : null)
+      .catch(() => undefined);
+
+    // Restore / validate the backend session.
+    if (auth.mode === 'supabase') {
+      auth
+        .getCurrentUser()
+        .then((user) => {
+          const store = useUserStore.getState();
+          if (user) store.setAuthenticated(user);
+          else if (store.auth.status === 'authenticated') store.signOutLocal(); // Session expired or revoked.
+        })
+        .catch(() => undefined);
+    }
+    cleanups.push(
+      auth.onSignedOut(() => {
+        if (useUserStore.getState().auth.status === 'authenticated') useUserStore.getState().signOutLocal();
+      }),
+    );
+
+    // React to plan changes: trial ended, upgrade, restore, or the developer switch.
+    cleanups.push(
+      useSubscriptionStore.subscribe((state, prev) => {
+        const tier = selectTier(state);
+        if (tier === selectTier(prev)) return;
+        if (tier === 'free') useUserStore.getState().enforcePlanLimits(tier);
+        if (tier !== 'trial') cancelTrialReminder().catch(() => undefined);
+        syncReminders();
+      }),
+    );
+
+    // Refresh reminder content and entitlement whenever the app returns to the foreground.
+    getNotificationPermission()
+      .then(() => syncReminders())
+      .catch(() => undefined);
+    const appStateSub = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') return;
+      getNotificationPermission()
+        .then(() => syncReminders())
+        .catch(() => undefined);
+      purchases
+        .refresh()
+        .then((snapshot) => useSubscriptionStore.getState().applySnapshot(snapshot))
+        .catch(() => undefined);
+    });
+    cleanups.push(() => appStateSub.remove());
+
+    // Notification taps (cold start and while running).
+    openFromNotification(Notifications.getLastNotificationResponse());
+    const responseSub = Notifications.addNotificationResponseReceivedListener(openFromNotification);
+    cleanups.push(() => responseSub.remove());
+
+    return () => cleanups.forEach((c) => c());
+  }, [ready]);
+}
