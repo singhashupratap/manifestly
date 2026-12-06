@@ -36,7 +36,7 @@ const defs: Def[] = [
     description: 'Wake up your body and choose how today will feel.',
     category: 'morning',
     minutes: 5,
-    bed: 'freq-432',
+    bed: 'gentle-piano',
     isFree: true,
     lines: [
       'Welcome, {name}. Sit comfortably and let your shoulders soften.',
@@ -80,7 +80,7 @@ const defs: Def[] = [
     description: 'Prime your mind for joy by starting with appreciation.',
     category: 'morning',
     minutes: 10,
-    bed: 'freq-528',
+    bed: 'crystal-harp',
     isFree: false,
     lines: [
       'Settle in and let the day begin softly.',
@@ -124,7 +124,7 @@ const defs: Def[] = [
     description: 'Pull your attention out of worry and back into your senses.',
     category: 'anxiety',
     minutes: 7,
-    bed: 'ocean-waves',
+    bed: 'forest-dawn',
     isFree: false,
     lines: [
       'Let your breath be natural. Nothing to fix right now.',
@@ -146,7 +146,7 @@ const defs: Def[] = [
     description: 'Visualise your worries drifting away like leaves on a stream.',
     category: 'anxiety',
     minutes: 10,
-    bed: 'freq-396',
+    bed: 'singing-bowls',
     isFree: false,
     lines: [
       'Close your eyes and imagine sitting beside a gentle stream.',
@@ -195,7 +195,7 @@ const defs: Def[] = [
     description: 'A slow visualisation beneath a sky full of stars.',
     category: 'sleep',
     minutes: 15,
-    bed: 'freq-432',
+    bed: 'celestial-pads',
     isFree: false,
     lines: [
       'Imagine lying on soft grass on a warm summer night.',
@@ -219,7 +219,7 @@ const defs: Def[] = [
     description: 'Gentle affirmations that sink in as you fall asleep.',
     category: 'sleep',
     minutes: 20,
-    bed: 'soft-rain',
+    bed: 'night-crickets',
     isFree: false,
     lines: [
       'Get comfortable and let your eyes close.',
@@ -265,7 +265,7 @@ const defs: Def[] = [
     description: 'Visualise the abundant life you are already becoming.',
     category: 'wealth',
     minutes: 12,
-    bed: 'lofi-ambient',
+    bed: 'theta-binaural',
     isFree: false,
     lines: [
       'Close your eyes and imagine a door in front of you.',

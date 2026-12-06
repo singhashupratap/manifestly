@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View, type LayoutChangeEvent, type ListViewToken } from 'react-native';
-import { ChevronDown, ChevronUp, Heart, Palette, Share2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Crown, Heart, Palette, Share2 } from 'lucide-react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { ThemeBackground } from '@/components/backgrounds/ThemeBackground';
-import { AppText, PressableScale } from '@/components/ui';
+import { AppText, Button, PressableScale } from '@/components/ui';
 import { HIT_SLOP, radii, spacing, type AffirmationFont } from '@/constants/theme';
 import type { FeedItem } from '@/features/affirmationFeed';
 import { personalize } from '@/lib/text';
@@ -34,11 +34,19 @@ export interface AffirmationFeedProps {
   onOpenCategories: () => void;
   /** Fired when a page becomes the visible one (index 0 on first render). */
   onPageViewed: (index: number, a: Affirmation) => void;
+  /** Adds a final "unlock more" page after the last affirmation (free daily limit). */
+  upsell?: { title: string; body: string; cta: string; onPress: () => void } | null;
 }
+
+const UPSELL_KEY = '__upsell__';
 
 /** Full-bleed affirmation card with vertical swipe paging (I Am-style). */
 export function AffirmationFeed(props: AffirmationFeedProps) {
-  const { items, theme, font, firstName, favorites, categoryLabel, emptyMessage } = props;
+  const { items: affirmations, theme, font, firstName, favorites, categoryLabel, emptyMessage, upsell } = props;
+  const items = useMemo(
+    () => (upsell && affirmations.length > 0 ? [...affirmations, { key: UPSELL_KEY, affirmation: affirmations[0].affirmation }] : affirmations),
+    [affirmations, upsell],
+  );
   const [height, setHeight] = useState(0);
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<FeedItem>>(null);
@@ -67,19 +75,34 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
     if (!first || first.index == null || !item || first.index === indexRef.current) return;
     indexRef.current = first.index;
     setIndex(first.index);
-    callbacks.current.onPageViewed(first.index, item.affirmation);
+    if (item.key !== UPSELL_KEY) callbacks.current.onPageViewed(first.index, item.affirmation);
   }).current;
 
-  const current = items[index]?.affirmation;
+  const onUpsellPage = items[index]?.key === UPSELL_KEY;
+  const current = onUpsellPage ? undefined : items[index]?.affirmation;
   const isFavorite = current ? favorites.includes(current.id) : false;
 
   const renderItem = useCallback(
-    ({ item }: { item: FeedItem }) => (
-      <View style={[styles.page, { height }]}>
-        <AffirmationText text={personalize(item.affirmation.text, firstName)} font={font} color={theme.textColor} />
-      </View>
-    ),
-    [height, firstName, font, theme.textColor],
+    ({ item }: { item: FeedItem }) =>
+      item.key === UPSELL_KEY && callbacks.current.upsell ? (
+        <View style={[styles.page, styles.upsell, { height }]}>
+          <View style={[styles.crown, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.18)' }]}>
+            <Crown size={28} color={theme.textColor} />
+          </View>
+          <AppText variant="title" align="center" color={theme.textColor}>
+            {callbacks.current.upsell.title}
+          </AppText>
+          <AppText variant="body" align="center" color={theme.mutedTextColor}>
+            {callbacks.current.upsell.body}
+          </AppText>
+          <Button title={callbacks.current.upsell.cta} variant="gold" onPress={callbacks.current.upsell.onPress} style={styles.upsellButton} />
+        </View>
+      ) : (
+        <View style={[styles.page, { height }]}>
+          <AffirmationText text={personalize(item.affirmation.text, firstName)} font={font} color={theme.textColor} />
+        </View>
+      ),
+    [height, firstName, font, theme.textColor, theme.mutedTextColor, theme.isLight],
   );
 
   return (
@@ -222,6 +245,9 @@ function SwipeHint({ color }: { color: string }) {
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: radii.xxl, overflow: 'hidden' },
   page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, paddingBottom: spacing.xxxl },
+  upsell: { gap: spacing.md, paddingBottom: spacing.xl },
+  crown: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  upsellButton: { alignSelf: 'stretch', marginTop: spacing.sm },
   empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
   top: { position: 'absolute', top: spacing.lg, left: 0, right: 0, alignItems: 'center' },
   pill: {

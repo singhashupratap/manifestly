@@ -9,7 +9,6 @@ import { MEDITATIONS, MEDITATION_CATEGORIES } from '@/data/meditations';
 import { canPlayMeditation } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
-import { useGate } from '@/hooks/useGate';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import type { Meditation, MeditationCategoryId } from '@/types';
 
@@ -17,13 +16,12 @@ import type { Meditation, MeditationCategoryId } from '@/types';
 export function MeditationLibrary() {
   const { colors } = useAppTheme();
   const { tier } = useEntitlement();
-  const guard = useGate();
   const downloads = useAudioLibraryStore((s) => s.downloads);
   const [category, setCategory] = useState<MeditationCategoryId | null>(null);
   const sessions = category ? MEDITATIONS.filter((m) => m.category === category) : MEDITATIONS;
 
+  // Locked sessions open too: free users hear a 60-second preview before the upsell.
   const open = (m: Meditation) => {
-    if (!guard(canPlayMeditation(tier, m))) return;
     router.push({ pathname: '/player/[id]', params: { id: m.id } });
   };
 
@@ -67,7 +65,7 @@ export function MeditationLibrary() {
             <PressableScale
               key={m.id}
               onPress={() => open(m)}
-              accessibilityLabel={`${m.title}, ${Math.round(m.durationSec / 60)} minutes${locked ? ', Pro' : ''}`}
+              accessibilityLabel={`${m.title}, ${Math.round(m.durationSec / 60)} minutes${locked ? ', Pro, free preview' : ''}`}
               style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
               <LinearGradient colors={cat.gradient} style={styles.thumb}>
@@ -85,6 +83,10 @@ export function MeditationLibrary() {
               {m.isFree && !locked ? (
                 <AppText variant="caption" tone="primary">
                   Free
+                </AppText>
+              ) : locked ? (
+                <AppText variant="caption" tone="muted">
+                  Preview
                 </AppText>
               ) : null}
             </PressableScale>

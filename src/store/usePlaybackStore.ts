@@ -20,6 +20,18 @@ export interface PlaybackState {
   /** Epoch ms when the sleep timer stops playback. */
   sleepEndsAt: number | null;
   loop: boolean;
+  /** Seconds a free user may hear of a Pro meditation; null for full sessions. */
+  previewLimit: number | null;
+  /** Soundscape currently playing for the meditation (can be changed mid-session). */
+  bedId: string | null;
+}
+
+/** Transient upsell signals; not reset when playback stops so screens can react to them. */
+export interface PreviewSignals {
+  /** Meditation whose free preview just ran out. */
+  previewEndedId: string | null;
+  /** Locked soundscape being auditioned in the mixer, with its end time (epoch ms). */
+  soundPreview: { id: string; endsAt: number } | null;
 }
 
 export const IDLE_PLAYBACK: PlaybackState = {
@@ -34,7 +46,9 @@ export const IDLE_PLAYBACK: PlaybackState = {
   cueMode: false,
   sleepEndsAt: null,
   loop: false,
+  previewLimit: null,
+  bedId: null,
 };
 
 /** Live (non-persisted) playback state, written only by `services/audioEngine`. */
-export const usePlaybackStore = create<PlaybackState>()(() => ({ ...IDLE_PLAYBACK }));
+export const usePlaybackStore = create<PlaybackState & PreviewSignals>()(() => ({ ...IDLE_PLAYBACK, previewEndedId: null, soundPreview: null }));

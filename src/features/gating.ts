@@ -15,16 +15,19 @@ import { addDays, toDayKey } from '@/lib/dates';
  *
  * | Feature                | Free                     | Trial / Pro                         |
  * |------------------------|--------------------------|-------------------------------------|
+ * | Daily affirmations     | 10 per day               | Unlimited                           |
  * | Affirmation categories | 1 (`everyday`)           | All                                 |
  * | Daily reminders        | 1 per day                | Unlimited custom schedule           |
  * | Backgrounds            | 5 free (+ bought packs)  | All premium                         |
- * | Own-voice recordings   | Max 3, 2 free beds       | Unlimited + frequency library + timer |
- * | Guided meditations     | 3 starters, streaming    | Full library + offline downloads    |
+ * | Own-voice recordings   | Max 3, 2 free beds       | Unlimited + sound library + timer   |
+ * | Sound library          | 2 beds, 20s previews     | All 16 music & nature tracks        |
+ * | Guided meditations     | 3 starters + 60s previews| Full library, music picker, offline |
  * | Vision board           | 1 board, max 5 photos    | Unlimited boards + Mind Movie       |
  * | Journal                | Last 7 days history      | Unlimited history + streak insights |
  */
 export const FREE_LIMITS = {
   freeCategoryIds: ['everyday'] as readonly AffirmationCategoryId[],
+  dailyAffirmations: 10,
   maxReminders: 1,
   maxRecordings: 3,
   maxBoards: 1,
@@ -72,6 +75,29 @@ export function canUseSleepTimer(tier: PlanTier): GateResult {
 export function canPlayMeditation(tier: PlanTier, meditation: Meditation): GateResult {
   if (meditation.isFree || hasPro(tier)) return ALLOWED;
   return { allowed: false, reason: 'meditation' };
+}
+
+/** Free users hear the opening of Pro sessions; returns the preview length in seconds, or null for full access. */
+export function meditationPreviewSeconds(tier: PlanTier, meditation: Meditation, previewSec: number): number | null {
+  return canPlayMeditation(tier, meditation).allowed ? null : previewSec;
+}
+
+/** Changing a meditation's music is a Pro perk. */
+export function canChangeMeditationMusic(tier: PlanTier): GateResult {
+  return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'frequencyLibrary' };
+}
+
+/** Minimum gap between proactive milestone upsells for free users. */
+export const MILESTONE_UPSELL_GAP_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Whether to celebrate a completed ritual with a (rare) Pro offer. */
+export function shouldShowMilestoneUpsell(tier: PlanTier, lastUpsellAt: number | undefined, now: number = Date.now()): boolean {
+  return !hasPro(tier) && now - (lastUpsellAt ?? 0) >= MILESTONE_UPSELL_GAP_MS;
+}
+
+/** Free users see a limited number of affirmations per day; returns null when unlimited. */
+export function dailyAffirmationLimit(tier: PlanTier): number | null {
+  return hasPro(tier) ? null : FREE_LIMITS.dailyAffirmations;
 }
 
 export function canDownloadMeditation(tier: PlanTier): GateResult {
@@ -127,12 +153,14 @@ export function partitionJournal(
 
 /** Human-readable rows for the Free vs Pro comparison table on the paywall. */
 export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
+  { label: 'Affirmations per day', free: '10', pro: 'Unlimited' },
   { label: 'Affirmation categories', free: '1 basic', pro: 'All 8' },
   { label: 'Daily reminders', free: '1 per day', pro: 'Unlimited' },
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
   { label: 'Own-voice recordings', free: 'Up to 3', pro: 'Unlimited' },
-  { label: 'Frequency library & sleep timer', free: '—', pro: '✓' },
-  { label: 'Guided meditations', free: '3 starters', pro: 'Full library' },
+  { label: 'Music & sound library', free: '2 sounds', pro: 'All 16' },
+  { label: 'Sleep timer', free: '—', pro: '✓' },
+  { label: 'Guided meditations', free: '3 + 60s previews', pro: 'All 12 · pick music' },
   { label: 'Offline downloads', free: '—', pro: '✓' },
   { label: 'Vision boards', free: '1 board · 5 photos', pro: 'Unlimited' },
   { label: '1-Tap Mind Movie', free: '—', pro: '✓' },
@@ -145,7 +173,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   premiumTheme: { title: 'Make Every Affirmation Beautiful', subtitle: 'Unlock every premium theme and motion background.' },
   category: { title: 'Affirmations for Every Goal', subtitle: 'Wealth, career, love, health, confidence and more.' },
   recordingLimit: { title: 'Record Without Limits', subtitle: 'Free includes 3 recordings. Pro is unlimited.' },
-  frequencyLibrary: { title: 'The Full Frequency Library', subtitle: '528Hz, 396Hz, 639Hz, ocean, lo-fi and deep sleep.' },
+  frequencyLibrary: { title: 'Unlock the Full Sound Library', subtitle: 'Piano, singing bowls, celestial pads, forest dawn, 528Hz and 11 more.' },
   sleepTimer: { title: 'Fall Asleep to Your Own Voice', subtitle: 'Loop your affirmations with a sleep timer.' },
   meditation: { title: 'The Complete Meditation Library', subtitle: 'Morning, anxiety, sleep and wealth sessions.' },
   offlineDownload: { title: 'Meditate Anywhere, Offline', subtitle: 'Download sessions for flights and quiet places.' },
@@ -156,4 +184,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   streakInsights: { title: 'See Your Growth', subtitle: 'Unlock streak insights and ritual trends.' },
   reminderLimit: { title: 'Reminders All Day Long', subtitle: 'Create a custom schedule with unlimited reminders.' },
   profile: { title: 'Go Pro', subtitle: 'Everything in Manifest, unlocked.' },
+  meditationPreview: { title: 'Keep Going — Finish This Session', subtitle: 'That was the first minute. Unlock every meditation and the music behind it.' },
+  dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
+  milestone: { title: 'You Completed Your Ritual!', subtitle: 'Lock in the habit with every meditation, sound and affirmation category.' },
 };

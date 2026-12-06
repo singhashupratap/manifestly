@@ -85,7 +85,7 @@ export interface ThemePack {
   fallbackPrice: string;
 }
 
-export type SoundscapeKind = 'frequency' | 'nature' | 'ambient';
+export type SoundscapeKind = 'frequency' | 'nature' | 'ambient' | 'music';
 
 export interface Soundscape {
   id: string;
@@ -193,6 +193,9 @@ export type PaywallReason =
   | 'journalHistory'
   | 'streakInsights'
   | 'reminderLimit'
-  | 'profile';
+  | 'profile'
+  | 'meditationPreview'
+  | 'dailyLimit'
+  | 'milestone';
 
 export type GateResult = { allowed: true } | { allowed: false; reason: PaywallReason };
