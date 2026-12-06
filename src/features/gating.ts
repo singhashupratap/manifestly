@@ -19,13 +19,12 @@ import { addDays, toDayKey } from '@/lib/dates';
  * | Affirmation categories | 1 (`everyday`)           | All                                 |
  * | Custom affirmations    | 1                        | Unlimited                           |
  * | Chant counter          | Preset targets           | + custom targets                    |
- * | Read aloud (TTS)       | 1 sample line            | Full read-aloud sessions            |
  * | Daily reminders        | 1 per day                | Unlimited custom schedule           |
  * | Backgrounds            | 5 free (+ bought packs)  | All premium                         |
  * | Own-voice recordings   | Max 3, 2 free beds       | Unlimited + sound library + timer   |
  * | Sound library          | 2 beds, 20s previews     | All 16 music & nature tracks        |
  * | Guided meditations     | 3 starters + 60s previews| Full library, music picker, offline |
- * | Vision board           | 1 board, max 5 photos    | Unlimited boards + Mind Movie       |
+ * | Vision board           | 1 board, max 2 photos    | Unlimited boards + Mind Movie       |
  * | Journal                | Last 7 days history      | Unlimited history + streak insights |
  */
 export const FREE_LIMITS = {
@@ -35,7 +34,7 @@ export const FREE_LIMITS = {
   maxReminders: 1,
   maxRecordings: 3,
   maxBoards: 1,
-  maxPhotosPerBoard: 5,
+  maxPhotosPerBoard: 2,
   journalHistoryDays: 7,
 } as const;
 
@@ -94,10 +93,6 @@ export function canAddCustomAffirmation(tier: PlanTier, currentCount: number): G
 /** How many of the user's own affirmations the plan shows (oldest first); Infinity for Pro. */
 export function visibleCustomAffirmations(tier: PlanTier): number {
   return hasPro(tier) ? Number.POSITIVE_INFINITY : FREE_LIMITS.maxCustomAffirmations;
-}
-
-export function canUseTextToSpeech(tier: PlanTier): GateResult {
-  return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'textToSpeech' };
 }
 
 export function canUseCustomChantTarget(tier: PlanTier): GateResult {
@@ -178,7 +173,6 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Affirmations per day', free: '10', pro: 'Unlimited' },
   { label: 'Affirmation categories', free: '1 basic', pro: 'All 8' },
   { label: 'Your own affirmations', free: '1', pro: 'Unlimited' },
-  { label: 'Read aloud in 9 languages', free: 'Sample', pro: '✓' },
   { label: 'Chant counter targets', free: '10 · 21 · 51 · 100 · 108', pro: '+ any custom target' },
   { label: 'Daily reminders', free: '1 per day', pro: 'Unlimited' },
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
@@ -187,7 +181,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Sleep timer', free: '—', pro: '✓' },
   { label: 'Guided meditations', free: '3 + 60s previews', pro: 'All 12 · pick music' },
   { label: 'Offline downloads', free: '—', pro: '✓' },
-  { label: 'Vision boards', free: '1 board · 5 photos', pro: 'Unlimited' },
+  { label: 'Vision boards', free: '1 board · 2 photos', pro: 'Unlimited' },
   { label: '1-Tap Mind Movie', free: '—', pro: '✓' },
   { label: 'Journal history', free: 'Last 7 days', pro: 'Unlimited + insights' },
 ];
@@ -203,7 +197,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   meditation: { title: 'The Complete Meditation Library', subtitle: 'Morning, anxiety, sleep and wealth sessions.' },
   offlineDownload: { title: 'Meditate Anywhere, Offline', subtitle: 'Download sessions for flights and quiet places.' },
   boardLimit: { title: 'Dream Bigger', subtitle: 'Create unlimited vision boards for every area of life.' },
-  photoLimit: { title: 'Add Every Dream', subtitle: 'Free boards hold 5 photos. Pro boards are unlimited.' },
+  photoLimit: { title: 'Add Every Dream', subtitle: 'Free boards hold 2 photos. Pro boards are unlimited.' },
   mindMovie: { title: 'Watch Your Dreams Come Alive', subtitle: 'Your photos, your voice and music in a 1-tap Mind Movie.' },
   journalHistory: { title: 'Your Whole Journey, Saved', subtitle: 'See every journal entry, not just the last 7 days.' },
   streakInsights: { title: 'See Your Growth', subtitle: 'Unlock streak insights and ritual trends.' },
@@ -213,6 +207,5 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
   customAffirmationLimit: { title: 'Write Every Affirmation You Need', subtitle: 'Free includes 1 personal affirmation. Pro lets you add unlimited.' },
   chantCustomTarget: { title: 'Set Any Chant Target', subtitle: 'Choose your own number — 11, 1,008 or anything in between.' },
-  textToSpeech: { title: 'Let Your Affirmations Be Read to You', subtitle: 'A calm voice reads them aloud in 9 languages, over soothing music. Perfect for bedtime.' },
   milestone: { title: 'You Completed Your Ritual!', subtitle: 'Lock in the habit with every meditation, sound and affirmation category.' },
 };

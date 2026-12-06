@@ -101,9 +101,8 @@ Free users get a real taste of Pro instead of hard walls:
 - **Milestone offer:** completing the daily ritual shows a Pro offer at most once every 3 days.
 - **Pro only:** changing a meditation's music, sleep timer, offline downloads.
 - **Own affirmations:** free users can write 1; Pro is unlimited.
-- **Read Aloud (text-to-speech, My Voice tab):** free users hear a 1-line sample; Pro reads any
-  number of affirmations in the chosen language, with repeat, speed, voice and background music.
-  Uses the phone's built-in voices (`expo-speech`), so it works offline at no cost.
+- **Vision board:** free boards hold 2 photos; Pro boards are unlimited. Every photo can carry
+  your own words, shown on the board and in the Mind Movie.
 - **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
 
 ## Country pricing

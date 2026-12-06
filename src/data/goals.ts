@@ -23,6 +23,19 @@ export const VISION_CATEGORIES: { id: VisionCategory; title: string; emoji: stri
   { id: 'wealth', title: 'Wealth', emoji: '💎' },
 ];
 
+/** Longest text a vision photo can carry. */
+export const VISION_TEXT_MAX = 140;
+
+/** Ready-made lines to write on a vision photo, per category (present tense, as if it is already true). */
+export const VISION_TEXT_IDEAS: Record<VisionCategory, string[]> = {
+  career: ['I love the work I do', 'I lead with confidence', 'My business is thriving', 'I got the promotion'],
+  travel: ['I explore the world freely', 'Waking up somewhere new', 'Bali, here I am', 'Life is an adventure'],
+  home: ['Welcome to my dream home', 'My home is full of light', 'I live by the ocean', 'A peaceful home, a peaceful me'],
+  health: ['Strong, healthy and full of energy', 'I love my body', 'I glow from within', 'Calm mind, strong body'],
+  love: ['I am deeply loved', 'Love flows to me easily', 'My family is happy and close', 'I attract my soulmate'],
+  wealth: ['Money flows to me easily', 'I am financially free', 'Debt-free and abundant', 'I am a money magnet'],
+};
+
 export const JOURNAL_PROMPTS = {
   gratitude: 'I am grateful for…',
   manifesting: 'Today I am manifesting…',
