@@ -18,6 +18,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { AppText, IconButton } from '@/components/ui';
+import { VisionText } from '@/components/vision/VisionText';
 import { spacing } from '@/constants/theme';
 import { localizedText } from '@/data/i18n';
 import { buildFeed } from '@/features/affirmationFeed';
@@ -102,7 +103,7 @@ export default function MindMovieScreen() {
 
   if (items.length === 0) return <View style={styles.root} />;
   const item = items[index % items.length];
-  const line = item.caption || lines[index % Math.max(1, lines.length)] || '';
+  const line = lines[index % Math.max(1, lines.length)] || '';
   const segments = Math.min(items.length, MAX_SEGMENTS);
 
   return (
@@ -140,13 +141,27 @@ export default function MindMovieScreen() {
         </View>
       </View>
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.xl }]} pointerEvents="none">
-        <Animated.View key={`${item.id}-line`} entering={FadeIn.duration(900).delay(300)} exiting={FadeOut.duration(300)}>
-          <AppText variant="affirmationSerif" color="#FFFFFF" align="center" style={styles.line} accessibilityLiveRegion="polite">
-            {line}
-          </AppText>
+      {item.caption ? (
+        // The user's own words, in the style they chose on the board.
+        <Animated.View
+          key={`${item.id}-words`}
+          entering={FadeIn.duration(900).delay(300)}
+          exiting={FadeOut.duration(300)}
+          style={[styles.words, { top: insets.top + 90, bottom: insets.bottom + spacing.lg }]}
+          pointerEvents="none"
+          accessibilityLiveRegion="polite"
+        >
+          <VisionText text={item.caption} style={item.textStyle} size={32} padding={spacing.xl} />
         </Animated.View>
-      </View>
+      ) : (
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.xl }]} pointerEvents="none">
+          <Animated.View key={`${item.id}-line`} entering={FadeIn.duration(900).delay(300)} exiting={FadeOut.duration(300)}>
+            <AppText variant="affirmationSerif" color="#FFFFFF" align="center" style={styles.line} accessibilityLiveRegion="polite">
+              {line}
+            </AppText>
+          </Animated.View>
+        </View>
+      )}
     </View>
   );
 }
@@ -201,6 +216,7 @@ const styles = StyleSheet.create({
   segmentFill: { height: '100%', backgroundColor: '#FFFFFF' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actions: { flexDirection: 'row', gap: spacing.sm },
+  words: { position: 'absolute', left: 0, right: 0 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.xl },
   line: { textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 12, textShadowOffset: { width: 0, height: 2 } },
 });

@@ -78,6 +78,8 @@ function BoardTab({ tier, guard }: TabProps) {
   const allItems = useVisionStore(useShallow(selectAllVisionItems));
   const [filter, setFilter] = useState<VisionCategory | null>(null);
   const [editing, setEditing] = useState<VisionItem | null>(null);
+  /** New photos waiting for their words, written one after another right after adding. */
+  const [queue, setQueue] = useState<{ ids: string[]; index: number } | null>(null);
   const [boardSheet, setBoardSheet] = useState<'create' | 'rename' | null>(null);
   const [importing, setImporting] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -123,7 +125,30 @@ function BoardTab({ tier, guard }: TabProps) {
     created.slice(res.added).forEach((i) => deleteMedia(i.uri));
     if (res.added > 0) haptic.success();
     if (res.rejected > 0) guard(res);
-    else if (res.added === 1) setEditing(useVisionStore.getState().boards.find((b) => b.id === board.id)?.items[0] ?? null);
+    else if (res.added > 0) {
+      const ids = created.slice(0, res.added).map((i) => i.id);
+      setQueue({ ids, index: 0 });
+      setEditing(findItem(ids[0]));
+    }
+  };
+
+  const findItem = (id: string) => useVisionStore.getState().boards.find((b) => b.id === board.id)?.items.find((i) => i.id === id) ?? null;
+
+  /** Moves to the next new photo, or closes the editor. */
+  const nextOrClose = () => {
+    if (queue && queue.index + 1 < queue.ids.length) {
+      const index = queue.index + 1;
+      setQueue({ ...queue, index });
+      setEditing(findItem(queue.ids[index]));
+      return;
+    }
+    setQueue(null);
+    setEditing(null);
+  };
+
+  const closeEditor = () => {
+    setQueue(null);
+    setEditing(null);
   };
 
   const playMovie = () => {
@@ -207,10 +232,27 @@ function BoardTab({ tier, guard }: TabProps) {
       </ScrollView>
 
       {!pro ? (
-        <AppText variant="caption" tone="muted">
-          {Math.min(board.items.length, FREE_LIMITS.maxPhotosPerBoard)} of {FREE_LIMITS.maxPhotosPerBoard} free photos used
-          {atLimit ? ' · Go Pro for unlimited' : ''}
-        </AppText>
+        <PressableScale
+          onPress={() => guard({ allowed: false, reason: 'photoLimit' })}
+          accessibilityRole="button"
+          accessibilityLabel={`${Math.min(board.items.length, FREE_LIMITS.maxPhotosPerBoard)} of ${FREE_LIMITS.maxPhotosPerBoard} free photos used. Go Pro for unlimited photos`}
+          style={[styles.usage, { backgroundColor: atLimit ? colors.goldSoft : colors.surface, borderColor: atLimit ? colors.gold : colors.border }]}
+        >
+          <View style={styles.dots}>
+            {Array.from({ length: FREE_LIMITS.maxPhotosPerBoard }, (_, i) => (
+              <View key={i} style={[styles.dot, { backgroundColor: i < board.items.length ? colors.primary : colors.border }]} />
+            ))}
+          </View>
+          <AppText variant="caption" tone="muted" style={styles.flex}>
+            {atLimit
+              ? `Free board is full (${FREE_LIMITS.maxPhotosPerBoard} photos)`
+              : `${Math.min(board.items.length, FREE_LIMITS.maxPhotosPerBoard)} of ${FREE_LIMITS.maxPhotosPerBoard} free photos used`}
+          </AppText>
+          <Crown size={14} color={colors.gold} />
+          <AppText variant="label" color={colors.gold}>
+            Unlimited
+          </AppText>
+        </PressableScale>
       ) : null}
 
       {importing ? (
@@ -219,27 +261,29 @@ function BoardTab({ tier, guard }: TabProps) {
         </AppText>
       ) : null}
 
-      <VisionGrid items={items} onAdd={addPhotos} onOpen={setEditing} showAdd={!importing} horizontalPadding={H_PAD} />
+      <VisionGrid items={items} onAdd={addPhotos} onOpen={setEditing} showAdd={!importing} locked={atLimit} horizontalPadding={H_PAD} />
 
       {board.items.length === 0 ? (
         <AppText variant="body" tone="muted" align="center">
-          Add images of the home, travels, career and love you are manifesting. Look at them daily.
+          Add photos of the home, travels, career and love you are manifesting, then write your own words on them. Look at them daily.
         </AppText>
       ) : null}
 
       <VisionItemSheet
         item={editing}
-        onClose={() => setEditing(null)}
+        progressLabel={queue && queue.ids.length > 1 ? `Photo ${queue.index + 1} of ${queue.ids.length}` : undefined}
+        hasNext={!!queue && queue.index + 1 < queue.ids.length}
+        onClose={closeEditor}
         onSave={(patch) => {
           if (editing) useVisionStore.getState().updateItem(board.id, editing.id, patch);
           haptic.light();
-          setEditing(null);
+          nextOrClose();
         }}
         onDelete={() => {
           if (!editing) return;
           const removed = useVisionStore.getState().removeItem(board.id, editing.id);
           deleteMedia(removed?.uri);
-          setEditing(null);
+          nextOrClose();
         }}
       />
       <BottomSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} title="Vision boards" subtitle="One board per dream works great: home, travel, career…">
@@ -358,6 +402,9 @@ const styles = StyleSheet.create({
   boardButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.xl, borderWidth: 1 },
   addButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.xl },
   flex: { flex: 1 },
+  usage: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
+  dots: { flexDirection: 'row', gap: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   chipScroll: { marginHorizontal: -H_PAD, flexGrow: 0 },
   chips: { gap: spacing.xs, paddingHorizontal: H_PAD },
   sheetScroll: { flexGrow: 0 },

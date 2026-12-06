@@ -1,7 +1,6 @@
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ImagePlus } from 'lucide-react-native';
+import { Crown, ImagePlus, PenLine } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { AppText, PressableScale } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
@@ -9,6 +8,7 @@ import { VISION_CATEGORIES } from '@/data/goals';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { mediaUri } from '@/services/mediaFiles';
 import type { VisionItem } from '@/types';
+import { VisionText } from './VisionText';
 
 const GAP = spacing.sm;
 const ADD_TILE_RATIO = 1.1;
@@ -26,12 +26,15 @@ export function VisionGrid({
   onAdd,
   onOpen,
   showAdd,
+  locked = false,
   horizontalPadding,
 }: {
   items: VisionItem[];
   onAdd: () => void;
   onOpen: (item: VisionItem) => void;
   showAdd: boolean;
+  /** Free board is full: the add tile becomes an upgrade tile. */
+  locked?: boolean;
   horizontalPadding: number;
 }) {
   const { colors } = useAppTheme();
@@ -58,12 +61,15 @@ export function VisionGrid({
                 key="add"
                 onPress={onAdd}
                 accessibilityRole="button"
-                accessibilityLabel="Add photos to your vision board"
-                style={[styles.add, { height: colWidth * ADD_TILE_RATIO, borderColor: colors.primary, backgroundColor: colors.surface }]}
+                accessibilityLabel={locked ? 'Unlock unlimited photos with Pro' : 'Add photos to your vision board'}
+                style={[
+                  styles.add,
+                  { height: colWidth * ADD_TILE_RATIO, borderColor: locked ? colors.gold : colors.primary, backgroundColor: locked ? colors.goldSoft : colors.surface },
+                ]}
               >
-                <ImagePlus size={28} color={colors.primary} />
-                <AppText variant="label" tone="primary">
-                  Add photos
+                {locked ? <Crown size={28} color={colors.gold} /> : <ImagePlus size={28} color={colors.primary} />}
+                <AppText variant="label" color={locked ? colors.gold : colors.primary} align="center">
+                  {locked ? 'Unlimited photos\nwith Pro' : 'Add photos'}
                 </AppText>
               </PressableScale>
             ) : (
@@ -71,16 +77,23 @@ export function VisionGrid({
                 <PressableScale
                   onPress={() => onOpen(cell.item)}
                   accessibilityRole="imagebutton"
-                  accessibilityLabel={cell.item.caption || `${VISION_CATEGORIES.find((c) => c.id === cell.item.category)?.title} vision`}
+                  accessibilityLabel={cell.item.caption || `${VISION_CATEGORIES.find((c) => c.id === cell.item.category)?.title} vision. Tap to write on it`}
                   style={[styles.tile, { height: colWidth * ratioOf(cell.item), backgroundColor: colors.backgroundAlt }]}
                 >
                   <Image source={{ uri: mediaUri(cell.item.uri) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-                  <LinearGradient colors={['transparent', 'rgba(0,0,0,0.55)']} style={styles.shade} />
-                  <View style={styles.meta}>
-                    <AppText variant="caption" color="#FFFFFF" numberOfLines={2}>
-                      {VISION_CATEGORIES.find((c) => c.id === cell.item.category)?.emoji} {cell.item.caption}
-                    </AppText>
-                  </View>
+                  {cell.item.caption ? (
+                    <VisionText text={cell.item.caption} style={cell.item.textStyle} size={Math.round(colWidth / 9)} numberOfLines={5} padding={spacing.sm} />
+                  ) : (
+                    <>
+                      <VisionText text="" size={0} padding={0} />
+                      <View style={styles.hint}>
+                        <PenLine size={13} color="#FFFFFF" />
+                        <AppText variant="caption" color="#FFFFFF">
+                          Write on it
+                        </AppText>
+                      </View>
+                    </>
+                  )}
                 </PressableScale>
               </Animated.View>
             ),
@@ -103,6 +116,16 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tile: { borderRadius: radii.xl, overflow: 'hidden' },
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
-  meta: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm },
+  hint: {
+    position: 'absolute',
+    left: spacing.sm,
+    bottom: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
 });

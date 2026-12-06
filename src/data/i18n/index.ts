@@ -19,18 +19,16 @@ export const AFFIRMATION_LANGUAGES: {
   native: string;
   short: string;
   gendered: boolean;
-  /** BCP-47 tag used for text-to-speech voices. */
-  speech: string;
 }[] = [
-  { id: 'en', label: 'English', native: 'English', short: 'EN', gendered: false, speech: 'en-US' },
-  { id: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हिं', gendered: true, speech: 'hi-IN' },
-  { id: 'bn', label: 'Bengali', native: 'বাংলা', short: 'বাং', gendered: false, speech: 'bn-IN' },
-  { id: 'ta', label: 'Tamil', native: 'தமிழ்', short: 'தமி', gendered: true, speech: 'ta-IN' },
-  { id: 'te', label: 'Telugu', native: 'తెలుగు', short: 'తెలు', gendered: true, speech: 'te-IN' },
-  { id: 'es', label: 'Spanish', native: 'Español', short: 'ES', gendered: true, speech: 'es-ES' },
-  { id: 'pt', label: 'Portuguese', native: 'Português', short: 'PT', gendered: true, speech: 'pt-BR' },
-  { id: 'fr', label: 'French', native: 'Français', short: 'FR', gendered: true, speech: 'fr-FR' },
-  { id: 'de', label: 'German', native: 'Deutsch', short: 'DE', gendered: false, speech: 'de-DE' },
+  { id: 'en', label: 'English', native: 'English', short: 'EN', gendered: false },
+  { id: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हिं', gendered: true },
+  { id: 'bn', label: 'Bengali', native: 'বাংলা', short: 'বাং', gendered: false },
+  { id: 'ta', label: 'Tamil', native: 'தமிழ்', short: 'தமி', gendered: true },
+  { id: 'te', label: 'Telugu', native: 'తెలుగు', short: 'తెలు', gendered: true },
+  { id: 'es', label: 'Spanish', native: 'Español', short: 'ES', gendered: true },
+  { id: 'pt', label: 'Portuguese', native: 'Português', short: 'PT', gendered: true },
+  { id: 'fr', label: 'French', native: 'Français', short: 'FR', gendered: true },
+  { id: 'de', label: 'German', native: 'Deutsch', short: 'DE', gendered: false },
 ];
 
 const TABLES: Record<Exclude<AffirmationLanguage, 'en'>, AffirmationTranslations> = { hi, bn, ta, te, es, pt, fr, de };

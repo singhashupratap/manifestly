@@ -150,8 +150,20 @@ export interface VisionItem {
   width: number;
   height: number;
   category: VisionCategory;
+  /** The user's own words, written on the photo. */
   caption: string;
+  /** How the words look on the photo. Missing on photos added before text styles existed. */
+  textStyle?: VisionTextStyle;
   createdAt: string;
+}
+
+export type VisionTextFont = 'serif' | 'italic' | 'sans';
+export type VisionTextColor = 'white' | 'gold' | 'blush' | 'label';
+export type VisionTextPosition = 'top' | 'center' | 'bottom';
+export interface VisionTextStyle {
+  font: VisionTextFont;
+  color: VisionTextColor;
+  position: VisionTextPosition;
 }
 
 export interface VisionBoard {
@@ -200,7 +212,6 @@ export type PaywallReason =
   | 'dailyLimit'
   | 'milestone'
   | 'customAffirmationLimit'
-  | 'chantCustomTarget'
-  | 'textToSpeech';
+  | 'chantCustomTarget';
 
 export type GateResult = { allowed: true } | { allowed: false; reason: PaywallReason };

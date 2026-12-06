@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { VISION_TEXT_MAX } from '@/data/goals';
 import { canAddBoard, canAddPhoto } from '@/features/gating';
 import { createId } from '@/lib/id';
 import { zustandStorage } from '@/lib/storage';
@@ -17,7 +18,7 @@ interface VisionState {
   setActiveBoard(boardId: string): void;
   /** Adds as many items as the plan allows; reports how many were rejected. */
   addItems(boardId: string, items: VisionItem[]): GateResult & { added: number; rejected: number };
-  updateItem(boardId: string, itemId: string, patch: Partial<Pick<VisionItem, 'caption' | 'category'>>): void;
+  updateItem(boardId: string, itemId: string, patch: Partial<Pick<VisionItem, 'caption' | 'category' | 'textStyle'>>): void;
   removeItem(boardId: string, itemId: string): VisionItem | null;
 }
 
@@ -92,7 +93,7 @@ export const useVisionStore = create<VisionState>()(
         set((s) => ({
           boards: s.boards.map((b) =>
             b.id === boardId
-              ? { ...b, items: b.items.map((i) => (i.id === itemId ? { ...i, ...patch, caption: (patch.caption ?? i.caption).slice(0, 120) } : i)) }
+              ? { ...b, items: b.items.map((i) => (i.id === itemId ? { ...i, ...patch, caption: (patch.caption ?? i.caption).slice(0, VISION_TEXT_MAX) } : i)) }
               : b,
           ),
         })),
