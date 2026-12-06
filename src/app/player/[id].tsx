@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Slider from '@react-native-community/slider';
-import { ChevronDown, CircleCheck, Download, Pause, Play, RotateCcw, RotateCw } from 'lucide-react-native';
+import { ChevronDown, CircleCheck, Crown, Download, Lock, Music2, Pause, Play, RotateCcw, RotateCw } from 'lucide-react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { MEDITATION_CATEGORIES, getMeditation } from '@/data/meditations';
-import { canDownloadMeditation, canPlayMeditation } from '@/features/gating';
+import { SOUNDSCAPES, getSoundscape } from '@/data/soundscapes';
+import { canChangeMeditationMusic, canDownloadMeditation, meditationPreviewSeconds } from '@/features/gating';
 import { useEntitlement } from '@/hooks/useEntitlement';
-import { useGate } from '@/hooks/useGate';
+import { openPaywall, useGate } from '@/hooks/useGate';
 import { formatDuration } from '@/lib/dates';
 import * as engine from '@/services/audioEngine';
 import { haptic } from '@/services/haptics';
@@ -33,27 +34,44 @@ export default function PlayerScreen() {
   const status = usePlaybackStore((s) => (s.meditationId === meditation?.id ? s.status : 'idle'));
   const position = usePlaybackStore((s) => (s.meditationId === meditation?.id ? s.position : 0));
   const cueMode = usePlaybackStore((s) => s.cueMode);
+  const playingBed = usePlaybackStore((s) => (s.meditationId === meditation?.id ? s.bedId : null));
+  const previewEnded = usePlaybackStore((s) => s.previewEndedId !== null && s.previewEndedId === meditation?.id);
   const downloadedPath = useAudioLibraryStore((s) => (meditation ? s.downloads[meditation.id] ?? null : null));
 
   const [scrub, setScrub] = useState<number | null>(null);
   const [completed, setCompleted] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [showMusic, setShowMusic] = useState(false);
+  const [chosenBed, setChosenBed] = useState<string | null>(null);
+  const previewSec = meditation ? meditationPreviewSeconds(tier, meditation, engine.MEDITATION_PREVIEW_SECONDS) : null;
+  const bedId = playingBed ?? chosenBed ?? meditation?.bedSoundscapeId ?? null;
   const lastPosition = useRef(0);
   const wasThis = useRef(false);
 
-  // Start this session on open unless it's already the one playing.
+  // Start this session on open unless it's already the one playing. Free users get a preview of Pro sessions.
   useEffect(() => {
     if (!meditation) return;
-    if (!canPlayMeditation(tier, meditation).allowed) {
-      router.back();
-      return;
-    }
+    engine.acknowledgePreviewEnd();
     if (usePlaybackStore.getState().meditationId !== meditation.id) {
-      void engine.playMeditation(meditation, useAudioLibraryStore.getState().downloads[meditation.id] ?? null);
+      void engine.playMeditation(meditation, useAudioLibraryStore.getState().downloads[meditation.id] ?? null, { previewSec });
     }
     // Only on open: replays are explicit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meditation?.id]);
+
+  // Preview ran out: show the upsell once (the "preview ended" card stays behind it).
+  const upsellShown = useRef(false);
+  useEffect(() => {
+    if (!previewEnded || upsellShown.current) return;
+    upsellShown.current = true;
+    haptic.warning();
+    openPaywall('meditationPreview');
+  }, [previewEnded]);
+
+  // Upgraded on the paywall: the preview limit no longer applies.
+  useEffect(() => {
+    if (previewSec === null && previewEnded) engine.acknowledgePreviewEnd();
+  }, [previewSec, previewEnded]);
 
   // Detect natural completion (engine resets to idle right at the end).
   useEffect(() => {
@@ -91,12 +109,22 @@ export default function PlayerScreen() {
   const hasRemoteTrack = meditationVoiceUrl(meditation.id) !== null;
 
   const togglePlay = () => {
+    if (previewEnded && previewSec !== null) {
+      openPaywall('meditationPreview');
+      return;
+    }
     if (!isThis) {
       setCompleted(false);
-      void engine.playMeditation(meditation, downloadedPath);
+      void engine.playMeditation(meditation, downloadedPath, { previewSec, bedId });
       return;
     }
     engine.togglePlayPause();
+  };
+
+  const pickMusic = (id: string) => {
+    if (!guard(canChangeMeditationMusic(tier))) return;
+    setChosenBed(id);
+    if (isThis) engine.changeBed(id);
   };
 
   const toggleDownload = async () => {
@@ -159,8 +187,30 @@ export default function PlayerScreen() {
           {meditation.description}
         </AppText>
 
+        {previewSec !== null ? (
+          <PressableScale
+            onPress={() => openPaywall('meditationPreview')}
+            accessibilityRole="button"
+            accessibilityLabel="Free preview. Unlock the full session"
+            style={[styles.previewPill, { backgroundColor: dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.55)' }]}
+          >
+            <Crown size={14} color={fg} />
+            <AppText variant="label" color={fg}>
+              {previewEnded ? 'Preview ended · Unlock full session' : `Free ${Math.round(previewSec / 60)}-min preview · Unlock full session`}
+            </AppText>
+          </PressableScale>
+        ) : null}
+
         <View style={styles.cueBox} accessibilityLiveRegion="polite">
-          {completed ? (
+          {previewEnded && previewSec !== null ? (
+            <Animated.View entering={FadeIn.duration(600)} style={styles.cueInner}>
+              <Lock size={32} color={fg} />
+              <AppText variant="heading" color={fg} align="center">
+                Enjoying it? The rest of this {Math.round(duration / 60)}-minute session is waiting for you.
+              </AppText>
+              <Button title="Unlock full session" onPress={() => openPaywall('meditationPreview')} />
+            </Animated.View>
+          ) : completed ? (
             <Animated.View entering={FadeIn.duration(600)} style={styles.cueInner}>
               <CircleCheck size={36} color={fg} />
               <AppText variant="heading" color={fg} align="center">
@@ -177,6 +227,47 @@ export default function PlayerScreen() {
             ) : null
           ) : null}
         </View>
+      </View>
+
+      <View style={styles.musicWrap}>
+        <PressableScale
+          onPress={() => setShowMusic((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showMusic }}
+          accessibilityLabel={`Music: ${bedId ? getSoundscape(bedId).title : ''}. Change music`}
+          style={[styles.musicPill, { backgroundColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.5)' }]}
+        >
+          <Music2 size={16} color={fg} />
+          <AppText variant="label" color={fg}>
+            {bedId ? getSoundscape(bedId).title : 'Music'}
+          </AppText>
+          {previewSec !== null || !canChangeMeditationMusic(tier).allowed ? <Crown size={14} color={fg} /> : null}
+        </PressableScale>
+        {showMusic ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.musicList} style={styles.musicScroll}>
+            {SOUNDSCAPES.map((sc) => {
+              const selected = sc.id === bedId;
+              return (
+                <PressableScale
+                  key={sc.id}
+                  onPress={() => pickMusic(sc.id)}
+                  hapticStyle="selection"
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={sc.title}
+                  style={[
+                    styles.musicChip,
+                    { borderColor: selected ? fg : 'transparent', backgroundColor: dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.45)' },
+                  ]}
+                >
+                  <AppText variant="label" color={fg}>
+                    {sc.title}
+                  </AppText>
+                </PressableScale>
+              );
+            })}
+          </ScrollView>
+        ) : null}
       </View>
 
       <View style={styles.controls}>
@@ -256,6 +347,12 @@ const styles = StyleSheet.create({
   cueBox: { minHeight: 160, justifyContent: 'center', marginTop: spacing.xl },
   cueInner: { alignItems: 'center', gap: spacing.md },
   controls: { gap: spacing.sm },
+  previewPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: 999 },
+  musicWrap: { alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  musicPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: 999 },
+  musicScroll: { alignSelf: 'stretch', marginHorizontal: -spacing.lg },
+  musicList: { gap: spacing.xs, paddingHorizontal: spacing.lg },
+  musicChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: 999, borderWidth: 1.5 },
   slider: { width: '100%', height: 40 },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
   buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xl, marginVertical: spacing.md },

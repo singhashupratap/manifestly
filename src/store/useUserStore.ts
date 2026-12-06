@@ -41,7 +41,8 @@ interface Preferences {
 interface UserState {
   profile: { firstName: string; goals: GoalId[] };
   auth: { status: AuthStatus; user: AuthUser | null };
-  onboarding: { completed: boolean; trialOfferSeen: boolean };
+  /** `lastUpsellAt`: epoch ms of the last proactive (milestone) paywall, to keep upsells rare. */
+  onboarding: { completed: boolean; trialOfferSeen: boolean; lastUpsellAt?: number };
   preferences: Preferences;
   reminders: Reminder[];
   notificationPermission: NotificationPermission;
@@ -50,6 +51,7 @@ interface UserState {
   setGoals(goals: GoalId[]): void;
   completeOnboarding(): void;
   markTrialOfferSeen(): void;
+  markUpsellShown(): void;
   setAuthenticated(user: AuthUser): void;
   continueAsGuest(): void;
   signOutLocal(): void;
@@ -110,6 +112,7 @@ export const useUserStore = create<UserState>()(
 
       completeOnboarding: () => set((s) => ({ onboarding: { ...s.onboarding, completed: true } })),
       markTrialOfferSeen: () => set((s) => ({ onboarding: { ...s.onboarding, trialOfferSeen: true } })),
+      markUpsellShown: () => set((s) => ({ onboarding: { ...s.onboarding, lastUpsellAt: Date.now() } })),
 
       setAuthenticated: (user) =>
         set((s) => ({

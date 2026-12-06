@@ -2,7 +2,7 @@ import type { Soundscape } from '@/types';
 
 /**
  * Bundled loops synthesised by `scripts/generate-audio.mjs` (royalty-free, offline).
- * Free users get two beds; the rest form the Pro "Full Frequency Library".
+ * Free users get two beds (and can preview the rest); the rest form the Pro "Sound Library".
  */
 export const SOUNDSCAPES: Soundscape[] = [
   {
@@ -10,7 +10,7 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: '432Hz Healing',
     subtitle: 'Warm, grounding tone',
     kind: 'frequency',
-    source: require('../../assets/audio/freq-432.wav'),
+    source: require('../../assets/audio/freq-432.m4a'),
     isFree: true,
   },
   {
@@ -18,15 +18,79 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: 'Soft Rain',
     subtitle: 'Gentle rainfall',
     kind: 'nature',
-    source: require('../../assets/audio/soft-rain.wav'),
+    source: require('../../assets/audio/soft-rain.m4a'),
     isFree: true,
+  },
+  {
+    id: 'gentle-piano',
+    title: 'Gentle Piano',
+    subtitle: 'Slow, warm arpeggios',
+    kind: 'music',
+    source: require('../../assets/audio/gentle-piano.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'celestial-pads',
+    title: 'Celestial Pads',
+    subtitle: 'Starlit synth & harp sparkles',
+    kind: 'music',
+    source: require('../../assets/audio/celestial-pads.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'crystal-harp',
+    title: 'Crystal Harp',
+    subtitle: 'Flowing pentatonic harp',
+    kind: 'music',
+    source: require('../../assets/audio/crystal-harp.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'singing-bowls',
+    title: 'Singing Bowls',
+    subtitle: 'Tibetan-style bowl resonance',
+    kind: 'music',
+    source: require('../../assets/audio/singing-bowls.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'forest-dawn',
+    title: 'Forest Dawn',
+    subtitle: 'Breeze, stream & birdsong',
+    kind: 'nature',
+    source: require('../../assets/audio/forest-dawn.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'night-crickets',
+    title: 'Summer Night',
+    subtitle: 'Crickets under the stars',
+    kind: 'nature',
+    source: require('../../assets/audio/night-crickets.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'theta-binaural',
+    title: 'Theta Binaural',
+    subtitle: '6Hz focus beat · use headphones',
+    kind: 'frequency',
+    source: require('../../assets/audio/theta-binaural.m4a'),
+    isFree: false,
+  },
+  {
+    id: 'brown-noise',
+    title: 'Brown Noise',
+    subtitle: 'Deep, steady hush',
+    kind: 'ambient',
+    source: require('../../assets/audio/brown-noise.m4a'),
+    isFree: false,
   },
   {
     id: 'freq-528',
     title: '528Hz Abundance',
     subtitle: 'The "love frequency"',
     kind: 'frequency',
-    source: require('../../assets/audio/freq-528.wav'),
+    source: require('../../assets/audio/freq-528.m4a'),
     isFree: false,
   },
   {
@@ -34,7 +98,7 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: 'Lo-Fi Ambient',
     subtitle: 'Dreamy chords & vinyl',
     kind: 'ambient',
-    source: require('../../assets/audio/lofi-ambient.wav'),
+    source: require('../../assets/audio/lofi-ambient.m4a'),
     isFree: false,
   },
   {
@@ -42,7 +106,7 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: '396Hz Release',
     subtitle: 'Let go of fear',
     kind: 'frequency',
-    source: require('../../assets/audio/freq-396.wav'),
+    source: require('../../assets/audio/freq-396.m4a'),
     isFree: false,
   },
   {
@@ -50,7 +114,7 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: '639Hz Harmony',
     subtitle: 'Connection & relationships',
     kind: 'frequency',
-    source: require('../../assets/audio/freq-639.wav'),
+    source: require('../../assets/audio/freq-639.m4a'),
     isFree: false,
   },
   {
@@ -58,7 +122,7 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: 'Ocean Waves',
     subtitle: 'Slow rolling surf',
     kind: 'nature',
-    source: require('../../assets/audio/ocean-waves.wav'),
+    source: require('../../assets/audio/ocean-waves.m4a'),
     isFree: false,
   },
   {
@@ -66,12 +130,12 @@ export const SOUNDSCAPES: Soundscape[] = [
     title: 'Deep Sleep Drone',
     subtitle: 'Low delta pulse',
     kind: 'ambient',
-    source: require('../../assets/audio/deep-sleep.wav'),
+    source: require('../../assets/audio/deep-sleep.m4a'),
     isFree: false,
   },
 ];
 
-export const CHIME_SOURCE: number = require('../../assets/audio/chime.wav');
+export const CHIME_SOURCE: number = require('../../assets/audio/chime.m4a');
 
 export const DEFAULT_SOUNDSCAPE_ID = 'freq-432';
 

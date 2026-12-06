@@ -15,11 +15,11 @@ import { TAB_ROUTES } from '@/constants/routes';
 import { spacing } from '@/constants/theme';
 import { categoriesForGoals, getCategory } from '@/data/affirmations';
 import { buildFeed, type FeedSource } from '@/features/affirmationFeed';
-import { canUseCategory } from '@/features/gating';
+import { FREE_LIMITS, canUseCategory, dailyAffirmationLimit, shouldShowMilestoneUpsell } from '@/features/gating';
 import { useActiveTheme } from '@/hooks/useActiveTheme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
-import { useGate } from '@/hooks/useGate';
+import { openPaywall, useGate } from '@/hooks/useGate';
 import { useShareAffirmation } from '@/hooks/useShareAffirmation';
 import { greetingFor, toDayKey } from '@/lib/dates';
 import { personalize } from '@/lib/text';
@@ -67,19 +67,45 @@ export default function Home() {
   }, [choice, favorites, goals]);
   // Favourites are read once per open so un-hearting a card doesn't yank it from under the user.
   const favoritesKey = choice.kind === 'favorites' ? 'fav' : 'feed';
-  const items = useMemo(
+  const fullFeed = useMemo(
     () => buildFeed(source, tier, day),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [favoritesKey, choice, goals, tier, day],
+  );
+  // Free plan: today's first 10 affirmations, then an "unlock unlimited" page. Favourites stay unlimited.
+  const limit = choice.kind === 'favorites' ? null : dailyAffirmationLimit(tier);
+  const limited = limit !== null && fullFeed.length > limit;
+  const items = useMemo(() => (limited ? fullFeed.slice(0, limit) : fullFeed), [fullFeed, limited, limit]);
+  const upsell = useMemo(
+    () =>
+      limited
+        ? {
+            title: firstName ? `That's today's ${FREE_LIMITS.dailyAffirmations}, ${firstName}` : `That's today's ${FREE_LIMITS.dailyAffirmations}`,
+            body: 'New free affirmations arrive tomorrow. Go Pro for unlimited affirmations in every category, today.',
+            cta: 'Unlock unlimited',
+            onPress: () => openPaywall('dailyLimit'),
+          }
+        : null,
+    [limited, firstName],
   );
 
   const categoryLabel =
     choice.kind === 'favorites' ? 'Favourites' : choice.kind === 'category' ? getCategory(choice.id).title : 'My Mix';
 
-  const completeStep = useCallback((step: RitualStep) => {
-    const { ritualJustCompleted } = useProgressStore.getState().completeRitualStep(step);
-    if (ritualJustCompleted) haptic.success();
-  }, []);
+  const completeStep = useCallback(
+    (step: RitualStep) => {
+      const { ritualJustCompleted } = useProgressStore.getState().completeRitualStep(step);
+      if (!ritualJustCompleted) return;
+      haptic.success();
+      // Celebrate the full ritual with a Pro offer — at most once every few days.
+      const user = useUserStore.getState();
+      if (shouldShowMilestoneUpsell(tier, user.onboarding.lastUpsellAt)) {
+        user.markUpsellShown();
+        setTimeout(() => openPaywall('milestone'), 1200);
+      }
+    },
+    [tier],
+  );
 
   // Reading counts after a short dwell on the card while Home is focused.
   useFocusEffect(
@@ -160,6 +186,7 @@ export default function Home() {
           onOpenThemes={() => router.push('/theme-studio')}
           onOpenCategories={() => setCategoriesOpen(true)}
           onPageViewed={onPageViewed}
+          upsell={upsell}
         />
       </Animated.View>
 

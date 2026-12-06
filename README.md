@@ -85,3 +85,20 @@ npm run typecheck
 npm run generate:audio
 npx expo-doctor
 ```
+
+`npm run generate:audio` rebuilds the 16 bundled music/nature loops and the chime in
+`assets/audio/` (needs `ffmpeg`). Pass track names to rebuild only some, e.g.
+`npm run generate:audio -- gentle-piano forest-dawn`.
+
+## Free vs Pro (conversion design)
+
+Free users get a real taste of Pro instead of hard walls:
+
+- **Meditations:** 3 full sessions, plus a 60-second preview of every Pro session.
+  When the preview ends a "finish this session" paywall opens.
+- **Sound library:** 2 free sounds; tapping any locked sound plays a 20-second preview.
+- **Affirmations:** 10 per day, then an "unlock unlimited" page in the feed.
+- **Milestone offer:** completing the daily ritual shows a Pro offer at most once every 3 days.
+- **Pro only:** changing a meditation's music, sleep timer, offline downloads.
+
+All limits live in `src/features/gating.ts`.

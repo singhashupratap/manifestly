@@ -1,15 +1,17 @@
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { Crown, Mic, Music2 } from 'lucide-react-native';
-import { AppText, Chip, GlassCard } from '@/components/ui';
+import { Crown, Headphones, Mic, Music2, X } from 'lucide-react-native';
+import { AppText, Button, Chip, GlassCard, IconButton } from '@/components/ui';
 import { spacing } from '@/constants/theme';
-import { SOUNDSCAPES } from '@/data/soundscapes';
+import { SOUNDSCAPES, getSoundscape } from '@/data/soundscapes';
 import { canUseSoundscape } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
-import { useGate } from '@/hooks/useGate';
-import { refreshSoundscape, refreshVolumes } from '@/services/audioEngine';
+import { openPaywall, useGate } from '@/hooks/useGate';
+import { previewSoundscape, refreshSoundscape, refreshVolumes, stopSoundPreview } from '@/services/audioEngine';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
+import { usePlaybackStore } from '@/store/usePlaybackStore';
 
 /** Background sound mixer: soundscape picker + independent Voice / Music volume. */
 export function MixerCard() {
@@ -17,8 +19,20 @@ export function MixerCard() {
   const { tier } = useEntitlement();
   const guard = useGate();
   const mixer = useAudioLibraryStore((s) => s.mixer);
+  const preview = usePlaybackStore((s) => s.soundPreview);
+
+  // Stop an audition when leaving the screen.
+  useEffect(() => () => stopSoundPreview(), []);
 
   const choose = (id: string) => {
+    const soundscape = getSoundscape(id);
+    if (!canUseSoundscape(tier, soundscape).allowed) {
+      // Free users audition locked sounds for 20s instead of hitting a wall.
+      if (preview?.id === id) stopSoundPreview();
+      else void previewSoundscape(id);
+      return;
+    }
+    stopSoundPreview();
     const gate = useAudioLibraryStore.getState().setSoundscape(id);
     if (!guard(gate)) return;
     refreshSoundscape();
@@ -39,7 +53,7 @@ export function MixerCard() {
             <Chip
               key={s.id}
               label={s.title}
-              selected={mixer.soundscapeId === s.id}
+              selected={preview ? preview.id === s.id : mixer.soundscapeId === s.id}
               onPress={() => choose(s.id)}
               trailing={locked ? <Crown size={14} color={colors.gold} /> : undefined}
             />
@@ -47,9 +61,42 @@ export function MixerCard() {
         })}
       </ScrollView>
 
+      {preview ? <PreviewRow id={preview.id} endsAt={preview.endsAt} /> : null}
+
       <VolumeRow icon={<Mic size={18} color={colors.textMuted} />} label="Voice" value={mixer.voiceVolume} onChange={(v) => setVolume('voiceVolume', v)} />
       <VolumeRow icon={<Music2 size={18} color={colors.textMuted} />} label="Music" value={mixer.musicVolume} onChange={(v) => setVolume('musicVolume', v)} />
     </GlassCard>
+  );
+}
+
+function PreviewRow({ id, endsAt }: { id: string; endsAt: number }) {
+  const { colors } = useAppTheme();
+  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
+  useEffect(() => {
+    const t = setInterval(() => setLeft(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))), 500);
+    return () => clearInterval(t);
+  }, [endsAt]);
+  return (
+    <View style={[styles.preview, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]} accessibilityLiveRegion="polite">
+      <Headphones size={18} color={colors.primary} />
+      <View style={styles.flex}>
+        <AppText variant="label" color={colors.primary} numberOfLines={1}>
+          {getSoundscape(id).title}
+        </AppText>
+        <AppText variant="caption" tone="muted" numberOfLines={1}>
+          Free preview · {left}s left
+        </AppText>
+      </View>
+      <Button
+        title="Unlock"
+        size="md"
+        onPress={() => {
+          stopSoundPreview();
+          openPaywall('frequencyLibrary');
+        }}
+      />
+      <IconButton icon={<X size={18} color={colors.textMuted} />} variant="plain" size={32} onPress={stopSoundPreview} accessibilityLabel="Stop preview" />
+    </View>
   );
 }
 
@@ -83,6 +130,8 @@ function VolumeRow({ icon, label, value, onChange }: { icon: React.ReactNode; la
 const styles = StyleSheet.create({
   chipScroll: { marginHorizontal: -spacing.lg, marginTop: spacing.sm, marginBottom: spacing.md },
   chips: { gap: spacing.xs, paddingHorizontal: spacing.lg },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 16, borderWidth: 1, marginBottom: spacing.md },
+  flex: { flex: 1 },
   volume: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, height: 44 },
   volumeLabel: { width: 48 },
   slider: { flex: 1, height: 40 },

@@ -22,13 +22,19 @@ const FADE_OUT_MS = 10_000;
 const RITUAL_LISTEN_SECONDS = 60;
 const VOICE_LOAD_TIMEOUT_MS = 8000;
 const BED_UNDER_VOICE = 0.35;
+/** How long free users can listen to a Pro meditation before the upsell. */
+export const MEDITATION_PREVIEW_SECONDS = 60;
+/** How long free users can audition a locked soundscape. */
+export const SOUND_PREVIEW_SECONDS = 20;
 
 type Session =
   | { kind: 'voice'; recordings: VoiceRecording[]; index: number; loop: boolean }
-  | { kind: 'meditation'; meditation: Meditation; voice: boolean; clock: number; startedAt: number };
+  | { kind: 'meditation'; meditation: Meditation; voice: boolean; clock: number; startedAt: number; previewLimit: number | null };
 
 let voice: AudioPlayer | null = null;
 let music: AudioPlayer | null = null;
+let previewPlayer: AudioPlayer | null = null;
+let previewTimer: ReturnType<typeof setTimeout> | null = null;
 let session: Session | null = null;
 let ticker: ReturnType<typeof setInterval> | null = null;
 let gapTimer: ReturnType<typeof setTimeout> | null = null;
@@ -39,7 +45,7 @@ let sessionListen = 0;
 let ritualMarked = false;
 let fade = 1;
 
-const set = (patch: Partial<typeof IDLE_PLAYBACK>) => usePlaybackStore.setState(patch);
+const set = (patch: Partial<ReturnType<typeof usePlaybackStore.getState>>) => usePlaybackStore.setState(patch);
 const get = () => usePlaybackStore.getState();
 
 function ensurePlayers() {
@@ -133,13 +139,20 @@ function tick() {
 
   if (session.kind === 'meditation') {
     const duration = state.duration ?? session.meditation.durationSec;
+    let pos: number;
     if (session.voice && voice) {
-      set({ position: voice.currentTime });
+      pos = voice.currentTime;
+      set({ position: pos });
     } else {
       session.clock = Math.min(duration, session.clock + dt);
-      set({ position: session.clock });
-      if (session.clock >= duration) finishMeditation();
+      pos = session.clock;
+      set({ position: pos });
+      if (session.clock >= duration && session.previewLimit === null) {
+        finishMeditation();
+        return;
+      }
     }
+    if (session.previewLimit !== null && pos >= session.previewLimit) endPreview();
   }
 }
 
@@ -151,7 +164,10 @@ function onVoiceStatus(status: AudioStatus) {
       voiceLoadTimer = null;
       if (status.duration > 0) set({ duration: status.duration });
     }
-    if (status.didJustFinish) finishMeditation();
+    if (status.didJustFinish) {
+      if (session.previewLimit !== null) endPreview();
+      else finishMeditation();
+    }
     return;
   }
   if (session.kind === 'voice' && status.didJustFinish) {
@@ -181,11 +197,16 @@ function playRecordingAt(index: number) {
   set({ recordingId: rec.id, subtitle: rec.title, position: 0 });
 }
 
-function beginSession(next: Session, meta: { title: string; subtitle: string; duration: number | null; cueMode: boolean; loop: boolean; meditationId: string | null }) {
+function beginSession(
+  next: Session,
+  meta: { title: string; subtitle: string; duration: number | null; cueMode: boolean; loop: boolean; meditationId: string | null; previewLimit?: number | null; bedId: string },
+) {
   stop();
+  stopSoundPreview();
   session = next;
   sessionListen = 0;
-  ritualMarked = selectTodayRitual(useProgressStore.getState()).audio;
+  // Previews don't count toward the daily ritual.
+  ritualMarked = !!meta.previewLimit || selectTodayRitual(useProgressStore.getState()).audio;
   fade = 1;
   const minutes = useAudioLibraryStore.getState().sleepTimerMinutes;
   set({
@@ -198,6 +219,9 @@ function beginSession(next: Session, meta: { title: string; subtitle: string; du
     cueMode: meta.cueMode,
     loop: meta.loop,
     meditationId: meta.meditationId,
+    previewLimit: meta.previewLimit ?? null,
+    bedId: meta.bedId,
+    previewEndedId: null,
     sleepEndsAt: minutes ? Date.now() + minutes * 60_000 : null,
   });
   startTicker();
@@ -223,6 +247,7 @@ export async function playVoiceSession(recordings: VoiceRecording[], options: { 
       cueMode: false,
       loop: options.loop,
       meditationId: null,
+      bedId: soundscapeId,
     },
   );
   startBed(soundscapeId);
@@ -231,24 +256,32 @@ export async function playVoiceSession(recordings: VoiceRecording[], options: { 
   lockScreen(get().title, `with ${bed.title}`);
 }
 
-/** Plays a guided meditation: its voice track when available, otherwise the bed with timed cues. */
-export async function playMeditation(meditation: Meditation, downloadedPath: string | null) {
+/**
+ * Plays a guided meditation: its voice track when available, otherwise the bed with timed cues.
+ * `previewSec` limits a free user to the opening of a Pro session (then `previewEndedId` is set).
+ * `bedId` overrides the meditation's default music.
+ */
+export async function playMeditation(meditation: Meditation, downloadedPath: string | null, options: { previewSec?: number | null; bedId?: string | null } = {}) {
   await configureAudioSession('playback');
   const { voice: v } = ensurePlayers();
-  const voiceUri = downloadedPath ? mediaUri(downloadedPath) : meditationVoiceUrl(meditation.id);
+  const previewLimit = options.previewSec ?? null;
+  const voiceUri = downloadedPath && !previewLimit ? mediaUri(downloadedPath) : meditationVoiceUrl(meditation.id);
   const hasVoice = voiceUri !== null;
+  const bedId = options.bedId ?? meditation.bedSoundscapeId;
   beginSession(
-    { kind: 'meditation', meditation, voice: hasVoice, clock: 0, startedAt: Date.now() },
+    { kind: 'meditation', meditation, voice: hasVoice, clock: 0, startedAt: Date.now(), previewLimit },
     {
       title: meditation.title,
-      subtitle: getSoundscape(meditation.bedSoundscapeId).title,
+      subtitle: getSoundscape(bedId).title,
       duration: meditation.durationSec,
       cueMode: !hasVoice,
       loop: false,
       meditationId: meditation.id,
+      previewLimit,
+      bedId,
     },
   );
-  startBed(meditation.bedSoundscapeId);
+  startBed(bedId);
   if (hasVoice && voiceUri) {
     v.replace({ uri: voiceUri });
     v.loop = false;
@@ -266,6 +299,14 @@ export async function playMeditation(meditation: Meditation, downloadedPath: str
   }
   applyVolumes();
   lockScreen(meditation.title, 'Guided meditation');
+}
+
+function endPreview() {
+  if (session?.kind !== 'meditation') return;
+  const id = session.meditation.id;
+  stop();
+  playChime();
+  set({ previewEndedId: id });
 }
 
 function finishMeditation() {
@@ -298,6 +339,7 @@ export function pause() {
 
 export function resume() {
   if (get().status !== 'paused' || !session) return;
+  stopSoundPreview();
   lastTick = Date.now();
   music?.play();
   if (session.kind === 'voice') {
@@ -335,7 +377,8 @@ export function stop() {
 export async function seekTo(seconds: number) {
   if (session?.kind !== 'meditation') return;
   const duration = get().duration ?? session.meditation.durationSec;
-  const target = Math.max(0, Math.min(duration - 1, seconds));
+  const max = session.previewLimit !== null ? session.previewLimit - 1 : duration - 1;
+  const target = Math.max(0, Math.min(max, seconds));
   if (session.voice && voice) await voice.seekTo(target);
   else session.clock = target;
   set({ position: target });
@@ -353,10 +396,45 @@ export function refreshVolumes() {
 /** Switches the bed of a running voice session to the mixer's current soundscape. */
 export function refreshSoundscape() {
   if (session?.kind !== 'voice') return;
-  const id = useAudioLibraryStore.getState().mixer.soundscapeId;
-  startBed(id);
+  changeBed(useAudioLibraryStore.getState().mixer.soundscapeId);
+}
+
+/** Swaps the music under the current session (voice or meditation) without restarting it. */
+export function changeBed(soundscapeId: string) {
+  if (!session) return;
+  startBed(soundscapeId);
   applyVolumes();
   if (get().status === 'paused') music?.pause();
+  set({ bedId: soundscapeId, ...(session.kind === 'meditation' ? { subtitle: getSoundscape(soundscapeId).title } : null) });
+}
+
+/** Clears the "preview ended" signal once the UI has shown the upsell. */
+export function acknowledgePreviewEnd() {
+  set({ previewEndedId: null });
+}
+
+/**
+ * Lets free users audition a locked soundscape for a few seconds. Pauses any session first.
+ * `soundPreview` in the playback store drives the UI; it clears itself when time is up.
+ */
+export async function previewSoundscape(soundscapeId: string) {
+  await configureAudioSession('playback');
+  pause();
+  stopSoundPreview();
+  if (!previewPlayer) previewPlayer = createAudioPlayer(null, { updateInterval: 1000 });
+  previewPlayer.replace(getSoundscape(soundscapeId).source);
+  previewPlayer.loop = true;
+  previewPlayer.volume = mixerVolumes().musicVolume;
+  previewPlayer.play();
+  set({ soundPreview: { id: soundscapeId, endsAt: Date.now() + SOUND_PREVIEW_SECONDS * 1000 } });
+  previewTimer = setTimeout(stopSoundPreview, SOUND_PREVIEW_SECONDS * 1000);
+}
+
+export function stopSoundPreview() {
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = null;
+  previewPlayer?.pause();
+  if (get().soundPreview) set({ soundPreview: null });
 }
 
 /** Starts, changes or clears the sleep timer for the current session. */
