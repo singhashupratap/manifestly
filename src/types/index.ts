@@ -73,6 +73,8 @@ export interface BackgroundTheme {
   motion: ThemeMotion;
   /** Use dark status-bar content when the theme is light. */
   isLight: boolean;
+  /** A photo drawn under the gradient (the user's own photo backgrounds, Pro). Stored relative path. */
+  image?: string;
 }
 
 export type ThemePackId = 'pack_cosmic' | 'pack_golden' | 'pack_ocean' | 'pack_forest' | 'pack_luxe';
@@ -195,6 +197,7 @@ export interface RitualProgress {
 export type PaywallReason =
   | 'onboarding'
   | 'premiumTheme'
+  | 'photoTheme'
   | 'category'
   | 'recordingLimit'
   | 'frequencyLibrary'

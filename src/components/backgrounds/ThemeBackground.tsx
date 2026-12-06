@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   Easing,
@@ -11,6 +12,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { mediaUri } from '@/services/mediaFiles';
 import type { BackgroundTheme } from '@/types';
 import { GlowOrb } from './GlowOrb';
 
@@ -35,6 +37,7 @@ export const ThemeBackground = memo(function ThemeBackground({ theme, animated =
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
+      {theme.image ? <Image source={{ uri: mediaUri(theme.image) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
       <LinearGradient
         colors={theme.colors}
         locations={theme.locations}

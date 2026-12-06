@@ -3,6 +3,7 @@ import { resetAffirmationStore, useAffirmationStore } from './useAffirmationStor
 import { resetAudioLibraryStore, useAudioLibraryStore } from './useAudioLibraryStore';
 import { resetChantStore, useChantStore } from './useChantStore';
 import { resetJournalStore, useJournalStore } from './useJournalStore';
+import { resetPhotoThemeStore, usePhotoThemeStore } from './usePhotoThemeStore';
 import { resetProgressStore, useProgressStore } from './useProgressStore';
 import { useSubscriptionStore } from './useSubscriptionStore';
 import { resetUserStore, useUserStore } from './useUserStore';
@@ -12,6 +13,7 @@ export * from './useAffirmationStore';
 export * from './useAudioLibraryStore';
 export * from './useChantStore';
 export * from './useJournalStore';
+export * from './usePhotoThemeStore';
 export * from './useProgressStore';
 export * from './useSubscriptionStore';
 export * from './useUserStore';
@@ -26,6 +28,7 @@ const persistedStores = [
   useJournalStore,
   useAffirmationStore,
   useChantStore,
+  usePhotoThemeStore,
 ] as const;
 
 const allHydrated = () => persistedStores.every((s) => s.persist.hasHydrated());
@@ -55,5 +58,6 @@ export function resetAllStores() {
   resetJournalStore();
   resetAffirmationStore();
   resetChantStore();
+  resetPhotoThemeStore();
   useSubscriptionStore.getState().setDemoOverride(null);
 }

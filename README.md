@@ -103,6 +103,8 @@ Free users get a real taste of Pro instead of hard walls:
 - **Own affirmations:** free users can write 1; Pro is unlimited.
 - **Vision board:** free boards hold 2 photos; Pro boards are unlimited. Every photo can carry
   your own words, shown on the board and in the Mind Movie.
+- **Your own photo backgrounds (Theme Studio):** Pro users can set any photo as the affirmation
+  background, with a Light / Medium / Dark shade so the words stay readable.
 - **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
 
 ## Country pricing
