@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { FALLBACK_PLANS, type PlanDisplay } from '@/constants/products';
+import { type PlanDisplay } from '@/constants/products';
+import { regionalCatalog } from '@/constants/regionalPricing';
+import { activeRegion, deviceLocale } from '@/lib/region';
 import { haptic } from '@/services/haptics';
 import { requestNotificationPermission, scheduleTrialReminder, syncReminders } from '@/services/notifications';
 import { useSubscriptionStore } from '@/store/useSubscriptionStore';
@@ -24,7 +26,7 @@ export function usePurchaseFlow() {
     }
   }, [catalog]);
 
-  const plans: Record<BillingPlan, PlanDisplay> = catalog?.plans ?? FALLBACK_PLANS;
+  const plans: Record<BillingPlan, PlanDisplay> = catalog?.plans ?? regionalCatalog(activeRegion(), deviceLocale()).plans;
   const trialAvailable = plans.yearly.hasFreeTrial || plans.monthly.hasFreeTrial;
 
   /** Resolves true when the user now has Trial/Pro access. */

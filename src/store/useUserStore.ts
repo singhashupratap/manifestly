@@ -17,6 +17,8 @@ import type {
   ReminderSlot,
 } from '@/types';
 import { getOwnedPacks, getTier } from './useSubscriptionStore';
+import { defaultAffirmationLanguage, type AffirmationLanguage, type GrammarForm } from '@/data/i18n';
+import { deviceLocale } from '@/lib/region';
 
 export type Appearance = 'system' | 'light' | 'dark';
 export type AudioQuality = 'standard' | 'high';
@@ -36,6 +38,10 @@ interface Preferences {
   audioQuality: AudioQuality;
   /** Categories mixed into the Home affirmation feed. */
   feedCategories: AffirmationCategoryId[];
+  /** Language the Home affirmations are shown in. */
+  affirmationLanguage: AffirmationLanguage;
+  /** Masculine / feminine wording for gendered languages. */
+  grammarForm: GrammarForm;
 }
 
 interface UserState {
@@ -58,6 +64,8 @@ interface UserState {
 
   setTheme(themeId: string): GateResult;
   setAffirmationFont(font: AffirmationFont): void;
+  setAffirmationLanguage(language: AffirmationLanguage): void;
+  setGrammarForm(form: GrammarForm): void;
   setAppearance(appearance: Appearance): void;
   setHapticsEnabled(enabled: boolean): void;
   setAudioQuality(quality: AudioQuality): void;
@@ -92,6 +100,8 @@ const initialState = {
     hapticsEnabled: true,
     audioQuality: 'high' as AudioQuality,
     feedCategories: ['everyday'] as AffirmationCategoryId[],
+    affirmationLanguage: defaultAffirmationLanguage(deviceLocale()),
+    grammarForm: 'm' as GrammarForm,
   },
   reminders: [] as Reminder[],
   notificationPermission: 'undetermined' as NotificationPermission,
@@ -133,6 +143,8 @@ export const useUserStore = create<UserState>()(
       },
 
       setAffirmationFont: (affirmationFont) => set((s) => ({ preferences: { ...s.preferences, affirmationFont } })),
+      setAffirmationLanguage: (affirmationLanguage) => set((s) => ({ preferences: { ...s.preferences, affirmationLanguage } })),
+      setGrammarForm: (grammarForm) => set((s) => ({ preferences: { ...s.preferences, grammarForm } })),
       setAppearance: (appearance) => set((s) => ({ preferences: { ...s.preferences, appearance } })),
       setHapticsEnabled: (hapticsEnabled) => set((s) => ({ preferences: { ...s.preferences, hapticsEnabled } })),
       setAudioQuality: (audioQuality) => set((s) => ({ preferences: { ...s.preferences, audioQuality } })),
@@ -218,6 +230,11 @@ export const useUserStore = create<UserState>()(
       name: 'user.v1',
       version: 1,
       storage: zustandStorage,
+      // Keep defaults for preferences added after the user's data was saved.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<UserState>;
+        return { ...current, ...p, preferences: { ...current.preferences, ...p.preferences } };
+      },
       partialize: (s) => ({
         profile: s.profile,
         auth: s.auth,

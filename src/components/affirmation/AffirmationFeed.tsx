@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View, type LayoutChangeEvent, type ListViewToken } from 'react-native';
-import { ChevronDown, ChevronUp, Crown, Heart, Palette, Share2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Crown, Heart, Languages, Palette, PenLine, Share2, Target } from 'lucide-react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -28,10 +28,17 @@ export interface AffirmationFeedProps {
   favorites: string[];
   categoryLabel: string;
   emptyMessage?: string;
+  emptyAction?: { label: string; onPress: () => void };
   onToggleFavorite: (a: Affirmation) => void;
   onShare: (a: Affirmation) => void;
   onOpenThemes: () => void;
   onOpenCategories: () => void;
+  /** Text to show for an affirmation (language + grammar already applied, before {name}). */
+  textFor: (a: Affirmation) => string;
+  languageLabel: string;
+  onOpenLanguage: () => void;
+  onAddCustom: () => void;
+  onChant: (a: Affirmation) => void;
   /** Fired when a page becomes the visible one (index 0 on first render). */
   onPageViewed: (index: number, a: Affirmation) => void;
   /** Adds a final "unlock more" page after the last affirmation (free daily limit). */
@@ -99,10 +106,19 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
         </View>
       ) : (
         <View style={[styles.page, { height }]}>
-          <AffirmationText text={personalize(item.affirmation.text, firstName)} font={font} color={theme.textColor} />
+          {item.affirmation.custom ? (
+            <View style={[styles.ownTag, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.14)' }]}>
+              <PenLine size={12} color={theme.mutedTextColor} />
+              <AppText variant="caption" color={theme.mutedTextColor}>
+                Written by you
+              </AppText>
+            </View>
+          ) : null}
+          <AffirmationText text={personalize(callbacks.current.textFor(item.affirmation), firstName)} font={font} color={theme.textColor} />
         </View>
       ),
-    [height, firstName, font, theme.textColor, theme.mutedTextColor, theme.isLight],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [height, firstName, font, theme.textColor, theme.mutedTextColor, theme.isLight, props.languageLabel],
   );
 
   return (
@@ -134,6 +150,7 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
           <AppText variant="body" color={theme.mutedTextColor} align="center">
             {emptyMessage ?? 'Nothing here yet.'}
           </AppText>
+          {props.emptyAction ? <Button title={props.emptyAction.label} onPress={props.emptyAction.onPress} style={styles.emptyButton} /> : null}
         </View>
       ) : null}
 
@@ -150,6 +167,17 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
           </AppText>
           <ChevronDown size={16} color={theme.textColor} />
         </PressableScale>
+        <PressableScale
+          onPress={props.onOpenLanguage}
+          hapticStyle="selection"
+          accessibilityLabel={`Language: ${props.languageLabel}. Change language`}
+          style={[styles.pill, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.14)' }]}
+        >
+          <Languages size={15} color={theme.textColor} />
+          <AppText variant="label" color={theme.textColor}>
+            {props.languageLabel}
+          </AppText>
+        </PressableScale>
       </View>
 
       {/* Bottom: swipe hint + actions */}
@@ -163,7 +191,9 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
               onPress={props.onOpenThemes}
               icon={<Palette size={22} color={theme.textColor} />}
             />
+            <RoundAction label="Write your own affirmation" theme={theme} onPress={props.onAddCustom} icon={<PenLine size={21} color={theme.textColor} />} />
             <FavoriteButton theme={theme} active={isFavorite} onPress={() => props.onToggleFavorite(current)} />
+            <RoundAction label="Chant this affirmation" theme={theme} onPress={() => props.onChant(current)} icon={<Target size={22} color={theme.textColor} />} />
             <RoundAction
               label="Share affirmation"
               theme={theme}
@@ -248,8 +278,10 @@ const styles = StyleSheet.create({
   upsell: { gap: spacing.md, paddingBottom: spacing.xl },
   crown: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   upsellButton: { alignSelf: 'stretch', marginTop: spacing.sm },
-  empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
-  top: { position: 'absolute', top: spacing.lg, left: 0, right: 0, alignItems: 'center' },
+  empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl, gap: spacing.md },
+  emptyButton: { alignSelf: 'stretch' },
+  top: { position: 'absolute', top: spacing.lg, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: spacing.xs },
+  ownTag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radii.pill, marginBottom: spacing.md },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -261,7 +293,7 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: spacing.lg, alignItems: 'center', gap: spacing.md },
   hintSlot: { height: 36, justifyContent: 'flex-end' },
   hint: { alignItems: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   roundLarge: { width: 58, height: 58, borderRadius: 29 },
 });

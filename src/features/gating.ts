@@ -17,6 +17,8 @@ import { addDays, toDayKey } from '@/lib/dates';
  * |------------------------|--------------------------|-------------------------------------|
  * | Daily affirmations     | 10 per day               | Unlimited                           |
  * | Affirmation categories | 1 (`everyday`)           | All                                 |
+ * | Custom affirmations    | 1                        | Unlimited                           |
+ * | Chant counter          | Preset targets           | + custom targets                    |
  * | Daily reminders        | 1 per day                | Unlimited custom schedule           |
  * | Backgrounds            | 5 free (+ bought packs)  | All premium                         |
  * | Own-voice recordings   | Max 3, 2 free beds       | Unlimited + sound library + timer   |
@@ -28,6 +30,7 @@ import { addDays, toDayKey } from '@/lib/dates';
 export const FREE_LIMITS = {
   freeCategoryIds: ['everyday'] as readonly AffirmationCategoryId[],
   dailyAffirmations: 10,
+  maxCustomAffirmations: 1,
   maxReminders: 1,
   maxRecordings: 3,
   maxBoards: 1,
@@ -80,6 +83,20 @@ export function canPlayMeditation(tier: PlanTier, meditation: Meditation): GateR
 /** Free users hear the opening of Pro sessions; returns the preview length in seconds, or null for full access. */
 export function meditationPreviewSeconds(tier: PlanTier, meditation: Meditation, previewSec: number): number | null {
   return canPlayMeditation(tier, meditation).allowed ? null : previewSec;
+}
+
+export function canAddCustomAffirmation(tier: PlanTier, currentCount: number): GateResult {
+  if (hasPro(tier) || currentCount < FREE_LIMITS.maxCustomAffirmations) return ALLOWED;
+  return { allowed: false, reason: 'customAffirmationLimit' };
+}
+
+/** How many of the user's own affirmations the plan shows (oldest first); Infinity for Pro. */
+export function visibleCustomAffirmations(tier: PlanTier): number {
+  return hasPro(tier) ? Number.POSITIVE_INFINITY : FREE_LIMITS.maxCustomAffirmations;
+}
+
+export function canUseCustomChantTarget(tier: PlanTier): GateResult {
+  return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'chantCustomTarget' };
 }
 
 /** Changing a meditation's music is a Pro perk. */
@@ -155,6 +172,8 @@ export function partitionJournal(
 export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Affirmations per day', free: '10', pro: 'Unlimited' },
   { label: 'Affirmation categories', free: '1 basic', pro: 'All 8' },
+  { label: 'Your own affirmations', free: '1', pro: 'Unlimited' },
+  { label: 'Chant counter targets', free: '10 · 21 · 51 · 100 · 108', pro: '+ any custom target' },
   { label: 'Daily reminders', free: '1 per day', pro: 'Unlimited' },
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
   { label: 'Own-voice recordings', free: 'Up to 3', pro: 'Unlimited' },
@@ -186,5 +205,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   profile: { title: 'Go Pro', subtitle: 'Everything in Manifest, unlocked.' },
   meditationPreview: { title: 'Keep Going — Finish This Session', subtitle: 'That was the first minute. Unlock every meditation and the music behind it.' },
   dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
+  customAffirmationLimit: { title: 'Write Every Affirmation You Need', subtitle: 'Free includes 1 personal affirmation. Pro lets you add unlimited.' },
+  chantCustomTarget: { title: 'Set Any Chant Target', subtitle: 'Choose your own number — 11, 1,008 or anything in between.' },
   milestone: { title: 'You Completed Your Ritual!', subtitle: 'Lock in the habit with every meditation, sound and affirmation category.' },
 };

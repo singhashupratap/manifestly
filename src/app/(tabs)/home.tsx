@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { AffirmationFeed } from '@/components/affirmation/AffirmationFeed';
 import { CategorySheet, type FeedChoice } from '@/components/home/CategorySheet';
+import { CustomAffirmationSheet } from '@/components/home/CustomAffirmationSheet';
+import { LanguageSheet } from '@/components/home/LanguageSheet';
 import { GratitudeSheet } from '@/components/home/GratitudeSheet';
 import { RitualCard } from '@/components/home/RitualCard';
 import { StreakBadge } from '@/components/home/StreakBadge';
@@ -14,8 +16,9 @@ import { AppText } from '@/components/ui';
 import { TAB_ROUTES } from '@/constants/routes';
 import { spacing } from '@/constants/theme';
 import { categoriesForGoals, getCategory } from '@/data/affirmations';
+import { languageMeta, localizedText } from '@/data/i18n';
 import { buildFeed, type FeedSource } from '@/features/affirmationFeed';
-import { FREE_LIMITS, canUseCategory, dailyAffirmationLimit, shouldShowMilestoneUpsell } from '@/features/gating';
+import { FREE_LIMITS, canUseCategory, dailyAffirmationLimit, shouldShowMilestoneUpsell, visibleCustomAffirmations } from '@/features/gating';
 import { useActiveTheme } from '@/hooks/useActiveTheme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
@@ -24,6 +27,7 @@ import { useShareAffirmation } from '@/hooks/useShareAffirmation';
 import { greetingFor, toDayKey } from '@/lib/dates';
 import { personalize } from '@/lib/text';
 import { haptic } from '@/services/haptics';
+import { toAffirmation, useAffirmationStore } from '@/store/useAffirmationStore';
 import { selectDisplayStreak, selectTodayRitual, useProgressStore } from '@/store/useProgressStore';
 import { useUserStore } from '@/store/useUserStore';
 import type { Affirmation, RitualStep } from '@/types';
@@ -44,6 +48,10 @@ export default function Home() {
   const goals = useUserStore((s) => s.profile.goals);
   const font = useUserStore((s) => s.preferences.affirmationFont);
   const feedCategories = useUserStore((s) => s.preferences.feedCategories);
+  const language = useUserStore((s) => s.preferences.affirmationLanguage);
+  const grammarForm = useUserStore((s) => s.preferences.grammarForm);
+  const customRaw = useAffirmationStore((s) => s.custom);
+  const custom = useMemo(() => customRaw.slice(0, visibleCustomAffirmations(tier)).map(toAffirmation), [customRaw, tier]);
 
   const ritual = useProgressStore(useShallow(selectTodayRitual));
   const streak = useProgressStore(selectDisplayStreak);
@@ -57,23 +65,29 @@ export default function Home() {
   });
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [gratitudeOpen, setGratitudeOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const textFor = useCallback((a: Affirmation) => localizedText(a, language, grammarForm), [language, grammarForm]);
   const { share, element: shareElement } = useShareAffirmation(theme, font);
 
   const day = toDayKey();
   const source: FeedSource = useMemo(() => {
     if (choice.kind === 'favorites') return { kind: 'favorites', ids: favorites };
+    if (choice.kind === 'custom') return { kind: 'custom' };
     if (choice.kind === 'category') return { kind: 'mix', categories: [choice.id] };
     return { kind: 'mix', categories: categoriesForGoals(goals) };
   }, [choice, favorites, goals]);
   // Favourites are read once per open so un-hearting a card doesn't yank it from under the user.
   const favoritesKey = choice.kind === 'favorites' ? 'fav' : 'feed';
   const fullFeed = useMemo(
-    () => buildFeed(source, tier, day),
+    () => buildFeed(source, tier, day, custom),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favoritesKey, choice, goals, tier, day],
+    [favoritesKey, choice, goals, tier, day, custom],
   );
   // Free plan: today's first 10 affirmations, then an "unlock unlimited" page. Favourites stay unlimited.
-  const limit = choice.kind === 'favorites' ? null : dailyAffirmationLimit(tier);
+  // The user's own affirmations never count toward the limit.
+  const baseLimit = choice.kind === 'mix' || choice.kind === 'category' ? dailyAffirmationLimit(tier) : null;
+  const limit = baseLimit === null ? null : baseLimit + custom.length;
   const limited = limit !== null && fullFeed.length > limit;
   const items = useMemo(() => (limited ? fullFeed.slice(0, limit) : fullFeed), [fullFeed, limited, limit]);
   const upsell = useMemo(
@@ -90,7 +104,13 @@ export default function Home() {
   );
 
   const categoryLabel =
-    choice.kind === 'favorites' ? 'Favourites' : choice.kind === 'category' ? getCategory(choice.id).title : 'My Mix';
+    choice.kind === 'favorites'
+      ? 'Favourites'
+      : choice.kind === 'custom'
+        ? 'My Affirmations'
+        : choice.kind === 'category'
+          ? getCategory(choice.id).title
+          : 'My Mix';
 
   const completeStep = useCallback(
     (step: RitualStep) => {
@@ -131,6 +151,11 @@ export default function Home() {
   };
 
   const onChoose = (next: FeedChoice) => {
+    if (next.kind === 'custom' && custom.length === 0) {
+      setCategoriesOpen(false);
+      setCustomOpen(true);
+      return;
+    }
     if (next.kind === 'category') {
       const gate = canUseCategory(tier, next.id);
       if (!gate.allowed) {
@@ -180,9 +205,21 @@ export default function Home() {
           firstName={firstName}
           favorites={favorites}
           categoryLabel={categoryLabel}
-          emptyMessage={choice.kind === 'favorites' ? 'Tap the heart on any affirmation to save it here.' : undefined}
+          emptyMessage={
+            choice.kind === 'favorites'
+              ? 'Tap the heart on any affirmation to save it here.'
+              : choice.kind === 'custom'
+                ? 'Write an affirmation in your own words. It will appear here and at the top of your feed.'
+                : undefined
+          }
+          emptyAction={choice.kind === 'custom' ? { label: 'Write my affirmation', onPress: () => setCustomOpen(true) } : undefined}
+          textFor={textFor}
+          languageLabel={languageMeta(language).short}
+          onOpenLanguage={() => setLanguageOpen(true)}
+          onAddCustom={() => setCustomOpen(true)}
+          onChant={(a) => router.push({ pathname: '/chant', params: { id: a.id } })}
           onToggleFavorite={onToggleFavorite}
-          onShare={(a) => share(personalize(a.text, firstName))}
+          onShare={(a) => share(personalize(textFor(a), firstName))}
           onOpenThemes={() => router.push('/theme-studio')}
           onOpenCategories={() => setCategoriesOpen(true)}
           onPageViewed={onPageViewed}
@@ -196,6 +233,7 @@ export default function Home() {
         tier={tier}
         current={choice}
         favoritesCount={favorites.length}
+        customCount={custom.length}
         onChoose={onChoose}
       />
       <GratitudeSheet
@@ -206,6 +244,8 @@ export default function Home() {
           completeStep('gratitude');
         }}
       />
+      <CustomAffirmationSheet visible={customOpen} onClose={() => setCustomOpen(false)} tier={tier} />
+      <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} />
       {shareElement}
     </View>
   );
