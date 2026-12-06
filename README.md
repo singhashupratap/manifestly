@@ -21,6 +21,19 @@ npx eas-cli@latest build --profile development
 Demo Mode: email OTP code is `123456`; Profile → Developer switches Free / Trial / Pro and can
 end the trial, cancel auto-renew or reset the simulated store account.
 
+## Install a test build on your phone (no Expo Go)
+
+`eas.json` defines cloud builds made by Expo's EAS service (free account at expo.dev):
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview   # installable .apk, Demo Mode
+npx eas-cli@latest build --platform ios --profile simulator     # runs in the Mac's iOS Simulator
+npx eas-cli@latest build --platform ios --profile preview       # real iPhone: needs a paid Apple Developer account
+```
+
+When a build finishes, EAS prints a link and QR code to install it.
+
 ## Folder structure
 
 ```
