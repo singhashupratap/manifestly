@@ -1,0 +1,230 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { DEFAULT_THEME_ID, getTheme } from '@/constants/backgrounds';
+import type { AffirmationFont } from '@/constants/theme';
+import { categoriesForGoals } from '@/data/affirmations';
+import { canAddReminder, canUseCategory, canUseTheme, hasPro } from '@/features/gating';
+import { createId } from '@/lib/id';
+import { zustandStorage } from '@/lib/storage';
+import type {
+  AffirmationCategoryId,
+  AuthStatus,
+  AuthUser,
+  GateResult,
+  GoalId,
+  PlanTier,
+  Reminder,
+  ReminderSlot,
+} from '@/types';
+import { getOwnedPacks, getTier } from './useSubscriptionStore';
+
+export type Appearance = 'system' | 'light' | 'dark';
+export type AudioQuality = 'standard' | 'high';
+export type NotificationPermission = 'undetermined' | 'granted' | 'denied';
+
+export const REMINDER_PRESETS: Record<Exclude<ReminderSlot, 'custom'>, { label: string; hour: number; minute: number }> = {
+  morning: { label: 'Morning', hour: 8, minute: 0 },
+  midday: { label: 'Midday', hour: 13, minute: 0 },
+  night: { label: 'Night', hour: 21, minute: 30 },
+};
+
+interface Preferences {
+  themeId: string;
+  affirmationFont: AffirmationFont;
+  appearance: Appearance;
+  hapticsEnabled: boolean;
+  audioQuality: AudioQuality;
+  /** Categories mixed into the Home affirmation feed. */
+  feedCategories: AffirmationCategoryId[];
+}
+
+interface UserState {
+  profile: { firstName: string; goals: GoalId[] };
+  auth: { status: AuthStatus; user: AuthUser | null };
+  onboarding: { completed: boolean; trialOfferSeen: boolean };
+  preferences: Preferences;
+  reminders: Reminder[];
+  notificationPermission: NotificationPermission;
+
+  setFirstName(name: string): void;
+  setGoals(goals: GoalId[]): void;
+  completeOnboarding(): void;
+  markTrialOfferSeen(): void;
+  setAuthenticated(user: AuthUser): void;
+  continueAsGuest(): void;
+  signOutLocal(): void;
+
+  setTheme(themeId: string): GateResult;
+  setAffirmationFont(font: AffirmationFont): void;
+  setAppearance(appearance: Appearance): void;
+  setHapticsEnabled(enabled: boolean): void;
+  setAudioQuality(quality: AudioQuality): void;
+  setFeedCategories(categories: AffirmationCategoryId[]): GateResult;
+
+  /** Replaces reminders with presets chosen in onboarding. */
+  setReminderSlots(slots: Exclude<ReminderSlot, 'custom'>[]): void;
+  addReminder(input: { hour: number; minute: number; label?: string }): GateResult & { reminder?: Reminder };
+  updateReminder(id: string, patch: Partial<Omit<Reminder, 'id'>>): GateResult;
+  removeReminder(id: string): Reminder | null;
+  setNotificationPermission(p: NotificationPermission): void;
+
+  /** Records which notification each reminder is scheduled under (null = not scheduled). */
+  setReminderNotificationIds(ids: Record<string, string | null>): void;
+
+  /**
+   * Brings stored preferences back within the plan's limits after a downgrade (e.g. trial ended).
+   * Reminders are not touched: the scheduler only schedules as many as the plan allows, so the
+   * user's full schedule returns automatically if they upgrade again.
+   */
+  enforcePlanLimits(tier: PlanTier): void;
+}
+
+const initialState = {
+  profile: { firstName: '', goals: [] as GoalId[] },
+  auth: { status: 'signedOut' as AuthStatus, user: null as AuthUser | null },
+  onboarding: { completed: false, trialOfferSeen: false },
+  preferences: {
+    themeId: DEFAULT_THEME_ID,
+    affirmationFont: 'serif' as AffirmationFont,
+    appearance: 'system' as Appearance,
+    hapticsEnabled: true,
+    audioQuality: 'high' as AudioQuality,
+    feedCategories: ['everyday'] as AffirmationCategoryId[],
+  },
+  reminders: [] as Reminder[],
+  notificationPermission: 'undetermined' as NotificationPermission,
+};
+
+export const useUserStore = create<UserState>()(
+  persist(
+    (set, get) => ({
+      ...initialState,
+
+      setFirstName: (name) => set((s) => ({ profile: { ...s.profile, firstName: name.trim().slice(0, 40) } })),
+
+      setGoals: (goals) =>
+        set((s) => ({
+          profile: { ...s.profile, goals },
+          preferences: { ...s.preferences, feedCategories: categoriesForGoals(goals) },
+        })),
+
+      completeOnboarding: () => set((s) => ({ onboarding: { ...s.onboarding, completed: true } })),
+      markTrialOfferSeen: () => set((s) => ({ onboarding: { ...s.onboarding, trialOfferSeen: true } })),
+
+      setAuthenticated: (user) =>
+        set((s) => ({
+          auth: { status: 'authenticated', user },
+          profile: {
+            ...s.profile,
+            firstName: s.profile.firstName || (user.displayName?.split(' ')[0] ?? ''),
+          },
+        })),
+
+      continueAsGuest: () => set({ auth: { status: 'guest', user: null } }),
+      signOutLocal: () => set({ auth: { status: 'signedOut', user: null } }),
+
+      setTheme: (themeId) => {
+        const gate = canUseTheme(getTier(), getTheme(themeId), getOwnedPacks());
+        if (gate.allowed) set((s) => ({ preferences: { ...s.preferences, themeId } }));
+        return gate;
+      },
+
+      setAffirmationFont: (affirmationFont) => set((s) => ({ preferences: { ...s.preferences, affirmationFont } })),
+      setAppearance: (appearance) => set((s) => ({ preferences: { ...s.preferences, appearance } })),
+      setHapticsEnabled: (hapticsEnabled) => set((s) => ({ preferences: { ...s.preferences, hapticsEnabled } })),
+      setAudioQuality: (audioQuality) => set((s) => ({ preferences: { ...s.preferences, audioQuality } })),
+
+      setFeedCategories: (categories) => {
+        const tier = getTier();
+        for (const c of categories) {
+          const gate = canUseCategory(tier, c);
+          if (!gate.allowed) return gate;
+        }
+        const next = categories.length > 0 ? categories : (['everyday'] as AffirmationCategoryId[]);
+        set((s) => ({ preferences: { ...s.preferences, feedCategories: next } }));
+        return { allowed: true };
+      },
+
+      setReminderSlots: (slots) => {
+        const reminders: Reminder[] = slots.map((slot) => ({
+          id: createId(),
+          slot,
+          label: REMINDER_PRESETS[slot].label,
+          hour: REMINDER_PRESETS[slot].hour,
+          minute: REMINDER_PRESETS[slot].minute,
+          enabled: true,
+          notificationId: null,
+        }));
+        set({ reminders });
+      },
+
+      addReminder: ({ hour, minute, label }) => {
+        const active = get().reminders.filter((r) => r.enabled).length;
+        const gate = canAddReminder(getTier(), active);
+        if (!gate.allowed) return gate;
+        const reminder: Reminder = {
+          id: createId(),
+          slot: 'custom',
+          label: label?.trim() || 'Reminder',
+          hour,
+          minute,
+          enabled: true,
+          notificationId: null,
+        };
+        set((s) => ({ reminders: [...s.reminders, reminder].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute)) }));
+        return { allowed: true, reminder };
+      },
+
+      updateReminder: (id, patch) => {
+        const current = get().reminders.find((r) => r.id === id);
+        if (!current) return { allowed: true };
+        if (patch.enabled === true && !current.enabled) {
+          const active = get().reminders.filter((r) => r.enabled).length;
+          const gate = canAddReminder(getTier(), active);
+          if (!gate.allowed) return gate;
+        }
+        set((s) => ({
+          reminders: s.reminders
+            .map((r) => (r.id === id ? { ...r, ...patch } : r))
+            .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute)),
+        }));
+        return { allowed: true };
+      },
+
+      removeReminder: (id) => {
+        const removed = get().reminders.find((r) => r.id === id) ?? null;
+        set((s) => ({ reminders: s.reminders.filter((r) => r.id !== id) }));
+        return removed;
+      },
+
+      setNotificationPermission: (notificationPermission) => set({ notificationPermission }),
+
+      setReminderNotificationIds: (ids) =>
+        set((s) => ({
+          reminders: s.reminders.map((r) => (r.id in ids ? { ...r, notificationId: ids[r.id] ?? null } : r)),
+        })),
+
+      enforcePlanLimits: (tier) => {
+        if (hasPro(tier)) return;
+        const { preferences } = get();
+        const feed = preferences.feedCategories.filter((c) => canUseCategory(tier, c).allowed);
+        set({ preferences: { ...preferences, feedCategories: feed.length > 0 ? feed : ['everyday'] } });
+      },
+    }),
+    {
+      name: 'user.v1',
+      version: 1,
+      storage: zustandStorage,
+      partialize: (s) => ({
+        profile: s.profile,
+        auth: s.auth,
+        onboarding: s.onboarding,
+        preferences: s.preferences,
+        reminders: s.reminders,
+        notificationPermission: s.notificationPermission,
+      }),
+    },
+  ),
+);
+
+export const resetUserStore = () => useUserStore.setState({ ...initialState });

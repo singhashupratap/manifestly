@@ -1,0 +1,195 @@
+/**
+ * Shared domain types. Kept framework-free so stores, services and screens agree on one shape.
+ */
+
+/** Effective plan. `trial` grants the same entitlements as `pro`. */
+export type PlanTier = 'free' | 'trial' | 'pro';
+
+export type BillingPlan = 'monthly' | 'yearly';
+
+export type GoalId = 'wealth' | 'career' | 'health' | 'love' | 'confidence';
+
+/** `everyday` is the single free affirmation category; the rest require Pro. */
+export type AffirmationCategoryId = 'everyday' | GoalId | 'gratitude' | 'sleep';
+
+export interface AffirmationCategory {
+  id: AffirmationCategoryId;
+  title: string;
+  description: string;
+  emoji: string;
+  isFree: boolean;
+}
+
+export interface Affirmation {
+  id: string;
+  /** May contain `{name}`, replaced with the user's first name at render time. */
+  text: string;
+  category: AffirmationCategoryId;
+}
+
+export type ReminderSlot = 'morning' | 'midday' | 'night' | 'custom';
+
+export interface Reminder {
+  id: string;
+  slot: ReminderSlot;
+  label: string;
+  hour: number;
+  minute: number;
+  enabled: boolean;
+  /** Identifier returned by expo-notifications so the reminder can be cancelled. */
+  notificationId: string | null;
+}
+
+export type AuthProvider = 'apple' | 'google' | 'email' | 'guest';
+
+export type AuthStatus = 'signedOut' | 'guest' | 'authenticated';
+
+export interface AuthUser {
+  id: string;
+  email: string | null;
+  provider: AuthProvider;
+  displayName: string | null;
+}
+
+export type ThemeMotion = 'none' | 'shimmer' | 'aurora' | 'waves' | 'drift' | 'twinkle';
+
+export interface BackgroundTheme {
+  id: string;
+  name: string;
+  tier: 'free' | 'premium';
+  /** Set for premium themes: the one-time pack that unlocks it. */
+  packId: ThemePackId | null;
+  /** At least two gradient stops (expo-linear-gradient requirement). */
+  colors: readonly [string, string, ...string[]];
+  locations?: readonly [number, number, ...number[]];
+  start: { x: number; y: number };
+  end: { x: number; y: number };
+  textColor: string;
+  /** Secondary text, icons and glass borders on top of the theme. */
+  mutedTextColor: string;
+  accent: string;
+  motion: ThemeMotion;
+  /** Use dark status-bar content when the theme is light. */
+  isLight: boolean;
+}
+
+export type ThemePackId = 'pack_cosmic' | 'pack_golden' | 'pack_ocean' | 'pack_forest' | 'pack_luxe';
+
+export interface ThemePack {
+  id: ThemePackId;
+  /** Store product identifier (App Store / Play non-consumable) configured in RevenueCat. */
+  productId: string;
+  name: string;
+  description: string;
+  themeIds: string[];
+  fallbackPrice: string;
+}
+
+export type SoundscapeKind = 'frequency' | 'nature' | 'ambient';
+
+export interface Soundscape {
+  id: string;
+  title: string;
+  subtitle: string;
+  kind: SoundscapeKind;
+  /** `require()` module id of a bundled audio file. */
+  source: number;
+  isFree: boolean;
+}
+
+export type MeditationCategoryId = 'morning' | 'anxiety' | 'sleep' | 'wealth';
+
+export interface MeditationCategory {
+  id: MeditationCategoryId;
+  title: string;
+  subtitle: string;
+  gradient: readonly [string, string, ...string[]];
+}
+
+export interface MeditationCue {
+  /** Seconds from the start of the session at which this cue appears. */
+  at: number;
+  text: string;
+}
+
+export interface Meditation {
+  id: string;
+  title: string;
+  description: string;
+  category: MeditationCategoryId;
+  durationSec: number;
+  /** Bundled ambient bed (looped) used when no voice track is configured. */
+  bedSoundscapeId: string;
+  /** On-screen guidance timeline; doubles as the transcript of the voice track. */
+  cues: MeditationCue[];
+  isFree: boolean;
+}
+
+export interface VoiceRecording {
+  id: string;
+  title: string;
+  /** Permanent file URI inside the app's document directory. */
+  uri: string;
+  durationMs: number;
+  createdAt: string;
+  /** Optional affirmation text the user read while recording. */
+  script: string | null;
+}
+
+export type VisionCategory = 'career' | 'travel' | 'home' | 'health' | 'love' | 'wealth';
+
+export interface VisionItem {
+  id: string;
+  /** Permanent file URI inside the app's document directory. */
+  uri: string;
+  width: number;
+  height: number;
+  category: VisionCategory;
+  caption: string;
+  createdAt: string;
+}
+
+export interface VisionBoard {
+  id: string;
+  title: string;
+  createdAt: string;
+  items: VisionItem[];
+}
+
+export interface JournalEntry {
+  /** Local calendar day, `YYYY-MM-DD`. */
+  date: string;
+  gratitude: string;
+  manifesting: string;
+  reflection: string;
+  updatedAt: string;
+}
+
+export type RitualStep = 'affirmation' | 'audio' | 'gratitude';
+
+export interface RitualProgress {
+  date: string;
+  affirmation: boolean;
+  audio: boolean;
+  gratitude: boolean;
+}
+
+/** Why the paywall was opened; tailors its headline and analytics. */
+export type PaywallReason =
+  | 'onboarding'
+  | 'premiumTheme'
+  | 'category'
+  | 'recordingLimit'
+  | 'frequencyLibrary'
+  | 'sleepTimer'
+  | 'meditation'
+  | 'offlineDownload'
+  | 'boardLimit'
+  | 'photoLimit'
+  | 'mindMovie'
+  | 'journalHistory'
+  | 'streakInsights'
+  | 'reminderLimit'
+  | 'profile';
+
+export type GateResult = { allowed: true } | { allowed: false; reason: PaywallReason };
