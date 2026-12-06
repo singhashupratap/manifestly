@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, PressableScale } from '@/components/ui';
 import { TAB_BAR_HEIGHT, radii, shadow, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { usePlaybackStore } from '@/store/usePlaybackStore';
+import { NOW_PLAYING_HEIGHT } from '@/components/audio/NowPlayingBar';
 
 const TAB_META: Record<string, { label: string; Icon: LucideIcon; order: number }> = {
   index: { label: 'Home', Icon: Sun, order: 0 },
@@ -16,10 +18,20 @@ const TAB_META: Record<string, { label: string; Icon: LucideIcon; order: number 
 
 const BAR_MARGIN = spacing.md;
 
-/** Bottom space screens must leave so content isn't hidden behind the floating tab bar. */
-export function useTabBarSpace() {
+/** Distance from the screen bottom to the top edge of the floating tab bar. */
+export function useTabBarTop() {
   const insets = useSafeAreaInsets();
-  return TAB_BAR_HEIGHT + Math.max(insets.bottom, BAR_MARGIN) + spacing.sm;
+  return TAB_BAR_HEIGHT + Math.max(insets.bottom, BAR_MARGIN);
+}
+
+/**
+ * Bottom space screens must leave so content isn't hidden behind the floating tab bar
+ * (and the mini player when audio is active).
+ */
+export function useTabBarSpace() {
+  const top = useTabBarTop();
+  const playerVisible = usePlaybackStore((s) => s.status !== 'idle');
+  return top + spacing.sm + (playerVisible ? NOW_PLAYING_HEIGHT + spacing.sm : 0);
 }
 
 /** Floating glass tab bar, thumb-friendly with 4 large targets. */

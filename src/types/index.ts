@@ -128,7 +128,10 @@ export interface Meditation {
 export interface VoiceRecording {
   id: string;
   title: string;
-  /** Permanent file URI inside the app's document directory. */
+  /**
+   * Path relative to the app's document directory (e.g. `recordings/<id>.m4a`).
+   * Resolve with `mediaUri()`: iOS changes the absolute container path on app updates.
+   */
   uri: string;
   durationMs: number;
   createdAt: string;

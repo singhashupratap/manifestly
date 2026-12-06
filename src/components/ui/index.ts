@@ -6,3 +6,4 @@ export * from './IconButton';
 export * from './PressableScale';
 export * from './TextField';
 export * from './BottomSheet';
+export * from './SegmentedControl';

@@ -16,7 +16,7 @@ interface AudioLibraryState {
   recordings: VoiceRecording[];
   mixer: MixerSettings;
   sleepTimerMinutes: SleepTimerMinutes | null;
-  /** meditationId -> local file URI of the downloaded voice track. */
+  /** meditationId -> document-relative path of the downloaded voice track (see `mediaUri`). */
   downloads: Record<string, string>;
 
   addRecording(recording: VoiceRecording): GateResult;

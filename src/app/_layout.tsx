@@ -56,6 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="paywall/trial" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="paywall/index" options={{ presentation: 'modal' }} />
           <Stack.Screen name="theme-studio" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="player/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="auth/callback" options={{ animation: 'none' }} />
         </Stack>
       </ThemeProvider>
