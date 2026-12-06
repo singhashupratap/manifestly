@@ -66,11 +66,11 @@ export function RitualCard({ ritual, onStepPress }: RitualCardProps) {
               <View style={[styles.icon, { backgroundColor: checked ? colors.primary : colors.primarySoft }]}>
                 {checked ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : <Icon size={16} color={colors.primary} />}
               </View>
-              <View>
-                <AppText variant="label" style={styles.stepLabel}>
+              <View style={styles.stepText}>
+                <AppText variant="label" style={styles.stepLabel} numberOfLines={1} align="center">
                   {label}
                 </AppText>
-                <AppText variant="caption" tone="muted" style={styles.stepHint}>
+                <AppText variant="caption" tone="muted" style={styles.stepHint} numberOfLines={1} align="center">
                   {hint}
                 </AppText>
               </View>
@@ -91,15 +91,15 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: spacing.xs, paddingHorizontal: spacing.md, marginTop: spacing.md },
   step: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
+    gap: 6,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: 4,
     borderRadius: radii.lg,
     borderWidth: 1,
   },
-  icon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  stepText: { alignItems: 'center', alignSelf: 'stretch' },
+  icon: { width: 28, height: 28, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   stepLabel: { fontSize: 13, lineHeight: 16 },
   stepHint: { fontSize: 11, lineHeight: 14 },
 });
