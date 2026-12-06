@@ -11,7 +11,7 @@ export default function TabsLayout() {
   const { colors } = useAppTheme();
   const tabTop = useTabBarTop();
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.backgroundSolid }]}>
       <Tabs
         backBehavior="initialRoute"
         tabBar={(props) => <TabBar {...props} />}

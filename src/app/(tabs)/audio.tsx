@@ -3,6 +3,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
 import { Mic } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { MeditationLibrary } from '@/components/audio/MeditationLibrary';
 import { MixerCard } from '@/components/audio/MixerCard';
 import { RecorderCard, type RecordedTake } from '@/components/audio/RecorderCard';
@@ -122,6 +123,7 @@ export default function AudioScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
+      <ScreenBackdrop />
       <View style={styles.header}>
         <AppText variant="title" accessibilityRole="header">
           Audio Studio

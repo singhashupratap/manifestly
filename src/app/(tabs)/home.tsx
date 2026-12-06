@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
+import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { AffirmationFeed } from '@/components/affirmation/AffirmationFeed';
 import { CategorySheet, type FeedChoice } from '@/components/home/CategorySheet';
 import { CustomAffirmationSheet } from '@/components/home/CustomAffirmationSheet';
@@ -181,6 +182,7 @@ export default function Home() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm, paddingBottom: tabSpace }]}>
+      <ScreenBackdrop />
       <Animated.View entering={FadeInDown.duration(400)} style={styles.header}>
         <View style={styles.flex}>
           <AppText variant="overline" tone="subtle">

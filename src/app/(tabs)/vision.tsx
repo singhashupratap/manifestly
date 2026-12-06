@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Check, ChevronDown, Clapperboard, Crown, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
+import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { JournalCalendar, monthOf } from '@/components/journal/JournalCalendar';
 import { JournalEditor } from '@/components/journal/JournalEditor';
 import { JournalInsights } from '@/components/journal/JournalInsights';
@@ -45,6 +46,7 @@ export default function VisionScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
+      <ScreenBackdrop />
       <View style={styles.header}>
         <AppText variant="title" accessibilityRole="header">
           {tab === 'board' ? 'See It' : 'Feel It'}

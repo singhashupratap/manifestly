@@ -15,7 +15,10 @@ import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display
  */
 
 export interface Palette {
+  /** Screen background (under the theme backdrop when it is shown across the app). */
   background: string;
+  /** Always opaque: modals, footers and navigation transitions. */
+  backgroundSolid: string;
   backgroundAlt: string;
   surface: string;
   surfaceElevated: string;
@@ -42,6 +45,7 @@ export interface Palette {
 export const palettes: Record<'light' | 'dark', Palette> = {
   light: {
     background: '#F7F3FB',
+    backgroundSolid: '#F7F3FB',
     backgroundAlt: '#EFE8F7',
     surface: '#FFFFFF',
     surfaceElevated: '#FFFFFF',
@@ -64,6 +68,7 @@ export const palettes: Record<'light' | 'dark', Palette> = {
   },
   dark: {
     background: '#120F1F',
+    backgroundSolid: '#120F1F',
     backgroundAlt: '#1A1630',
     surface: '#1E1A33',
     surfaceElevated: '#262142',
@@ -85,6 +90,48 @@ export const palettes: Record<'light' | 'dark', Palette> = {
     heroGradient: ['#1C1336', '#15193A', '#0F1A2E'],
   },
 };
+
+/**
+ * Palette used when the chosen background theme is shown behind every screen:
+ * text follows the theme's lightness, and cards turn translucent so the theme shows through.
+ */
+const themedCache = new Map<string, { scheme: 'light' | 'dark'; colors: Palette }>();
+
+export function themedPalette(theme: { isLight: boolean; colors: readonly string[]; image?: string }): { scheme: 'light' | 'dark'; colors: Palette } {
+  // Cached so the same theme always yields the same object (stable for memo / effect deps).
+  const key = `${theme.isLight}|${theme.image ? 'img' : theme.colors.join(',')}`;
+  const cached = themedCache.get(key);
+  if (cached) return cached;
+  const result = buildThemedPalette(theme);
+  themedCache.set(key, result);
+  return result;
+}
+
+function buildThemedPalette(theme: { isLight: boolean; colors: readonly string[]; image?: string }): { scheme: 'light' | 'dark'; colors: Palette } {
+  const scheme = theme.isLight ? 'light' : 'dark';
+  const base = palettes[scheme];
+  const solid = theme.image ? base.background : (theme.colors[1] ?? theme.colors[0]);
+  const colors: Palette = theme.isLight
+    ? {
+        ...base,
+        background: solid,
+        backgroundSolid: solid,
+        backgroundAlt: 'rgba(255,255,255,0.5)',
+        surface: 'rgba(255,255,255,0.78)',
+        border: 'rgba(30,26,46,0.09)',
+      }
+    : {
+        ...base,
+        background: solid,
+        backgroundSolid: solid,
+        backgroundAlt: 'rgba(255,255,255,0.1)',
+        surface: 'rgba(18,14,32,0.55)',
+        border: 'rgba(255,255,255,0.14)',
+        textMuted: '#C9C3DE',
+        textSubtle: '#9690B0',
+      };
+  return { scheme, colors };
+}
 
 export const spacing = {
   xxs: 4,

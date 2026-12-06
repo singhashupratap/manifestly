@@ -34,7 +34,7 @@ export default function RootLayout() {
       colors: {
         ...base.colors,
         primary: colors.primary,
-        background: colors.background,
+        background: colors.backgroundSolid,
         card: colors.surface,
         text: colors.text,
         border: colors.border,
@@ -48,7 +48,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navTheme}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.backgroundSolid } }}>
           <Stack.Screen name="index" options={{ animation: 'none' }} />
           <Stack.Screen name="(onboarding)" options={{ animation: 'fade' }} />
           <Stack.Screen name="(auth)" options={{ animation: 'slide_from_right' }} />
