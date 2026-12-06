@@ -15,8 +15,10 @@ import {
   ShieldCheck,
   Trash2,
   Vibrate,
+  Sparkles,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
 import { DeveloperCard } from '@/components/profile/DeveloperCard';
 import { PlanCard } from '@/components/profile/PlanCard';
@@ -132,6 +134,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
+      <ScreenBackdrop />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabSpace + spacing.lg }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
@@ -180,12 +183,19 @@ export default function ProfileScreen() {
 
         <SettingsGroup title="Personalize">
           <SettingsRow icon={<Palette size={18} color={colors.primary} />} label="Theme Studio" value={getTheme(prefs.themeId).name} onPress={() => router.push('/theme-studio')} />
-          <View style={styles.inlineSetting}>
-            <SettingsRow icon={<Moon size={18} color={colors.primary} />} label="Appearance" />
-            <View style={styles.inlinePad}>
-              <SegmentedControl options={APPEARANCE} value={prefs.appearance} onChange={(v) => useUserStore.getState().setAppearance(v)} />
+          <SettingsRow
+            icon={<Sparkles size={18} color={colors.primary} />}
+            label="Theme across the app"
+            toggle={{ value: prefs.themeEverywhere, onChange: (v) => useUserStore.getState().setThemeEverywhere(v) }}
+          />
+          {prefs.themeEverywhere ? null : (
+            <View style={styles.inlineSetting}>
+              <SettingsRow icon={<Moon size={18} color={colors.primary} />} label="Appearance" />
+              <View style={styles.inlinePad}>
+                <SegmentedControl options={APPEARANCE} value={prefs.appearance} onChange={(v) => useUserStore.getState().setAppearance(v)} />
+              </View>
             </View>
-          </View>
+          )}
           <View style={styles.inlineSetting}>
             <SettingsRow icon={<Headphones size={18} color={colors.primary} />} label="Recording quality" />
             <View style={styles.inlinePad}>

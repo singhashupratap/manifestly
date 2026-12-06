@@ -105,6 +105,8 @@ Free users get a real taste of Pro instead of hard walls:
   your own words, shown on the board and in the Mind Movie.
 - **Your own photo backgrounds (Theme Studio):** Pro users can set any photo as the affirmation
   background, with a Light / Medium / Dark shade so the words stay readable.
+- **Theme across the app:** the chosen background theme (or photo) is shown behind every main
+  screen, with text and cards adapting to it. Turn it off in Profile → Personalize.
 - **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
 
 ## Country pricing

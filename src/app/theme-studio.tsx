@@ -135,7 +135,7 @@ export default function ThemeStudio() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.backgroundSolid }]}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
         <AppText variant="title" style={styles.flex} accessibilityRole="header">
           Theme Studio
@@ -262,7 +262,7 @@ export default function ThemeStudio() {
         })}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: colors.background, borderTopColor: colors.border }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: colors.backgroundSolid, borderTopColor: colors.border }]}>
         <Button
           title={isApplied ? 'Applied' : previewUnlocked ? 'Apply Theme' : `Unlock ${preview.name}`}
           variant={previewUnlocked ? 'primary' : 'gold'}

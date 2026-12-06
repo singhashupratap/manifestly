@@ -34,6 +34,8 @@ interface Preferences {
   themeId: string;
   affirmationFont: AffirmationFont;
   appearance: Appearance;
+  /** Show the background theme behind every screen (not just the affirmation card). */
+  themeEverywhere: boolean;
   hapticsEnabled: boolean;
   audioQuality: AudioQuality;
   /** Categories mixed into the Home affirmation feed. */
@@ -67,6 +69,7 @@ interface UserState {
   setAffirmationLanguage(language: AffirmationLanguage): void;
   setGrammarForm(form: GrammarForm): void;
   setAppearance(appearance: Appearance): void;
+  setThemeEverywhere(enabled: boolean): void;
   setHapticsEnabled(enabled: boolean): void;
   setAudioQuality(quality: AudioQuality): void;
   setFeedCategories(categories: AffirmationCategoryId[]): GateResult;
@@ -97,6 +100,7 @@ const initialState = {
     themeId: DEFAULT_THEME_ID,
     affirmationFont: 'serif' as AffirmationFont,
     appearance: 'system' as Appearance,
+    themeEverywhere: true,
     hapticsEnabled: true,
     audioQuality: 'high' as AudioQuality,
     feedCategories: ['everyday'] as AffirmationCategoryId[],
@@ -146,6 +150,7 @@ export const useUserStore = create<UserState>()(
       setAffirmationLanguage: (affirmationLanguage) => set((s) => ({ preferences: { ...s.preferences, affirmationLanguage } })),
       setGrammarForm: (grammarForm) => set((s) => ({ preferences: { ...s.preferences, grammarForm } })),
       setAppearance: (appearance) => set((s) => ({ preferences: { ...s.preferences, appearance } })),
+      setThemeEverywhere: (themeEverywhere) => set((s) => ({ preferences: { ...s.preferences, themeEverywhere } })),
       setHapticsEnabled: (hapticsEnabled) => set((s) => ({ preferences: { ...s.preferences, hapticsEnabled } })),
       setAudioQuality: (audioQuality) => set((s) => ({ preferences: { ...s.preferences, audioQuality } })),
 
