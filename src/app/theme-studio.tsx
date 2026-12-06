@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Check, Crown, Lock, X } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Check, Crown, ImagePlus, Lock, Trash2, X } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AffirmationText } from '@/components/affirmation/AffirmationText';
 import { ThemeBackground } from '@/components/backgrounds/ThemeBackground';
 import { ThemeUnlockSheet } from '@/components/theme/ThemeUnlockSheet';
-import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
-import { FREE_THEMES, THEME_PACKS, getTheme } from '@/constants/backgrounds';
+import { AppText, Button, IconButton, PressableScale, SegmentedControl } from '@/components/ui';
+import { DEFAULT_THEME_ID, FREE_THEMES, THEME_PACKS, getTheme } from '@/constants/backgrounds';
 import { radii, shadow, spacing, type AffirmationFont } from '@/constants/theme';
 import { canUseTheme } from '@/features/gating';
 import { useActiveTheme } from '@/hooks/useActiveTheme';
@@ -16,11 +17,20 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall } from '@/hooks/useGate';
 import { usePurchaseFlow } from '@/hooks/usePurchaseFlow';
+import { createId } from '@/lib/id';
 import { personalize } from '@/lib/text';
 import { haptic } from '@/services/haptics';
+import { deleteMedia, persistFile } from '@/services/mediaFiles';
+import { PHOTO_THEME_PREFIX, isPhotoThemeId, usePhotoThemeStore, type PhotoDim } from '@/store/usePhotoThemeStore';
 import { useSubscriptionStore } from '@/store/useSubscriptionStore';
 import { useUserStore } from '@/store/useUserStore';
 import type { BackgroundTheme } from '@/types';
+
+const DIM_OPTIONS: { value: PhotoDim; label: string }[] = [
+  { value: 'soft', label: 'Light' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'strong', label: 'Dark' },
+];
 
 /** Screen 6 — Background & Theme Studio (free themes + premium store with live preview). */
 export default function ThemeStudio() {
@@ -32,11 +42,13 @@ export default function ThemeStudio() {
   const packPrices = useSubscriptionStore((s) => s.catalog?.packPrices);
   const firstName = useUserStore((s) => s.profile.firstName);
   const font = useUserStore((s) => s.preferences.affirmationFont);
+  const photos = usePhotoThemeStore((s) => s.photos);
 
   const [previewId, setPreviewId] = useState(active.id);
   const [previewFont, setPreviewFont] = useState<AffirmationFont>(font);
   const [unlockTarget, setUnlockTarget] = useState<BackgroundTheme | null>(null);
   const [buying, setBuying] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const preview = getTheme(previewId);
   const unlocked = (t: BackgroundTheme) => canUseTheme(tier, t, ownedPacks).allowed;
@@ -45,7 +57,51 @@ export default function ThemeStudio() {
 
   const sampleText = useMemo(() => personalize('I am a magnet for beautiful things, {name}.', firstName), [firstName]);
 
+  const previewPhoto = isPhotoThemeId(previewId) ? photos.find((p) => p.id === previewId) : undefined;
+
+  const addPhoto = async () => {
+    if (!isPro) {
+      openPaywall('photoTheme');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [9, 16], quality: 0.85 });
+    if (result.canceled || !result.assets[0]) return;
+    setImporting(true);
+    try {
+      const fileId = createId();
+      const uri = await persistFile(result.assets[0].uri, 'themes', fileId, '.jpg');
+      const id = `${PHOTO_THEME_PREFIX}${fileId}`;
+      usePhotoThemeStore.getState().add({ id, uri, dim: 'medium', createdAt: new Date().toISOString() });
+      setPreviewId(id);
+      haptic.success();
+    } catch {
+      Alert.alert('Could not add photo', 'Please try another photo.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const removePhoto = (id: string) => {
+    Alert.alert('Remove this photo background?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          const removed = usePhotoThemeStore.getState().remove(id);
+          deleteMedia(removed?.uri);
+          if (useUserStore.getState().preferences.themeId === id) useUserStore.getState().setTheme(DEFAULT_THEME_ID);
+          setPreviewId(active.id === id ? DEFAULT_THEME_ID : active.id);
+        },
+      },
+    ]);
+  };
+
   const apply = () => {
+    if (!previewUnlocked && isPhotoThemeId(previewId)) {
+      openPaywall('photoTheme');
+      return;
+    }
     if (!previewUnlocked) {
       setUnlockTarget(preview);
       return;
@@ -89,7 +145,7 @@ export default function ThemeStudio() {
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 140 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         {/* Live preview */}
-        <Animated.View key={previewId} entering={FadeIn.duration(300)} style={[styles.preview, shadow(3)]}>
+        <Animated.View key={`${previewId}-${previewPhoto?.dim ?? ''}`} entering={FadeIn.duration(300)} style={[styles.preview, shadow(3)]}>
           <ThemeBackground theme={preview} />
           <View style={styles.previewContent}>
             <AffirmationText text={sampleText} font={previewFont} color={preview.textColor} scale={0.9} />
@@ -129,6 +185,49 @@ export default function ThemeStudio() {
             );
           })}
         </View>
+
+        <Section
+          title="Your photos"
+          subtitle="Affirm on a photo you love: family, your dream home, a favourite place."
+          trailing={isPro ? 'Included in Pro' : 'Pro'}
+          premium={!isPro}
+        >
+          <View style={styles.grid}>
+            <PressableScale
+              onPress={addPhoto}
+              disabled={importing}
+              accessibilityRole="button"
+              accessibilityLabel={isPro ? 'Add a photo background' : 'Add your own photo background, Pro feature'}
+              style={styles.tileWrap}
+            >
+              <View style={[styles.tileBorder, { borderColor: 'transparent' }]}>
+                <View style={[styles.tile, styles.addTile, { borderColor: isPro ? colors.primary : colors.gold, backgroundColor: isPro ? colors.surface : colors.goldSoft }]}>
+                  {isPro ? <ImagePlus size={24} color={colors.primary} /> : <Crown size={24} color={colors.gold} />}
+                  <AppText variant="caption" align="center" color={isPro ? colors.primary : colors.gold} style={styles.tileName}>
+                    {importing ? 'Adding…' : 'Add photo'}
+                  </AppText>
+                </View>
+              </View>
+            </PressableScale>
+            {photos.map((p) => {
+              const t = getTheme(p.id);
+              return <ThemeTile key={p.id} theme={t} selected={p.id === previewId} applied={p.id === active.id} locked={!unlocked(t)} onPress={() => setPreviewId(p.id)} />;
+            })}
+          </View>
+          {previewPhoto ? (
+            <View style={styles.photoControls}>
+              <AppText variant="label" tone="muted">
+                Darken photo so words stay easy to read
+              </AppText>
+              <SegmentedControl
+                options={DIM_OPTIONS}
+                value={previewPhoto.dim}
+                onChange={(dim) => usePhotoThemeStore.getState().setDim(previewPhoto.id, dim)}
+              />
+              <Button title="Remove this photo" variant="ghost" icon={<Trash2 size={18} color={colors.danger} />} onPress={() => removePhoto(previewPhoto.id)} />
+            </View>
+          ) : null}
+        </Section>
 
         <Section title="Free themes">
           <View style={styles.grid}>
@@ -299,6 +398,8 @@ const styles = StyleSheet.create({
   tileBorder: { borderWidth: 2.5, borderRadius: radii.lg + 3, padding: 2 },
   tile: { aspectRatio: 0.72, borderRadius: radii.lg, overflow: 'hidden', justifyContent: 'space-between', padding: 8 },
   tileIcons: { alignItems: 'flex-end' },
+  addTile: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderWidth: 1.5, borderStyle: 'dashed' },
+  photoControls: { gap: spacing.sm },
   lock: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
   tileName: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.xl, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },

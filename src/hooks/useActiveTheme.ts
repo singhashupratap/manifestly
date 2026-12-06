@@ -1,5 +1,6 @@
 import { getTheme } from '@/constants/backgrounds';
 import { canUseTheme } from '@/features/gating';
+import { usePhotoThemeStore } from '@/store/usePhotoThemeStore';
 import { useUserStore } from '@/store/useUserStore';
 import type { BackgroundTheme } from '@/types';
 import { useEntitlement } from './useEntitlement';
@@ -12,6 +13,8 @@ import { useEntitlement } from './useEntitlement';
 export function useActiveTheme(): BackgroundTheme {
   const themeId = useUserStore((s) => s.preferences.themeId);
   const { tier, ownedPacks } = useEntitlement();
+  // Re-render when photo backgrounds load from disk or change.
+  usePhotoThemeStore((s) => s.photos);
   const theme = getTheme(themeId);
   return canUseTheme(tier, theme, ownedPacks).allowed ? theme : getTheme(null);
 }

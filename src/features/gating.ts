@@ -20,7 +20,7 @@ import { addDays, toDayKey } from '@/lib/dates';
  * | Custom affirmations    | 1                        | Unlimited                           |
  * | Chant counter          | Preset targets           | + custom targets                    |
  * | Daily reminders        | 1 per day                | Unlimited custom schedule           |
- * | Backgrounds            | 5 free (+ bought packs)  | All premium                         |
+ * | Backgrounds            | 5 free (+ bought packs)  | All premium + your own photos       |
  * | Own-voice recordings   | Max 3, 2 free beds       | Unlimited + sound library + timer   |
  * | Sound library          | 2 beds, 20s previews     | All 16 music & nature tracks        |
  * | Guided meditations     | 3 starters + 60s previews| Full library, music picker, offline |
@@ -176,6 +176,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Chant counter targets', free: '10 · 21 · 51 · 100 · 108', pro: '+ any custom target' },
   { label: 'Daily reminders', free: '1 per day', pro: 'Unlimited' },
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
+  { label: 'Your own photos as backgrounds', free: '—', pro: '✓' },
   { label: 'Own-voice recordings', free: 'Up to 3', pro: 'Unlimited' },
   { label: 'Music & sound library', free: '2 sounds', pro: 'All 16' },
   { label: 'Sleep timer', free: '—', pro: '✓' },
@@ -189,6 +190,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
 /** Paywall headline per trigger, so the upsell speaks to what the user just tried. */
 export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: string; subtitle: string }> = {
   onboarding: { title: 'Unlock Your Full Manifestation Ritual', subtitle: 'Free for 7 days. Cancel anytime.' },
+  photoTheme: { title: 'Affirm on Your Own Photos', subtitle: 'Set any photo as your affirmation background — your family, your dream home, your favourite place.' },
   premiumTheme: { title: 'Make Every Affirmation Beautiful', subtitle: 'Unlock every premium theme and motion background.' },
   category: { title: 'Affirmations for Every Goal', subtitle: 'Wealth, career, love, health, confidence and more.' },
   recordingLimit: { title: 'Record Without Limits', subtitle: 'Free includes 3 recordings. Pro is unlimited.' },

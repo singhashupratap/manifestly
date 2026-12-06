@@ -1,3 +1,4 @@
+import { PHOTO_THEME_PREFIX, usePhotoThemeStore, type PhotoDim, type PhotoTheme } from '@/store/usePhotoThemeStore';
 import type { BackgroundTheme, ThemePack, ThemePackId } from '@/types';
 
 const diagonal = { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } };
@@ -266,7 +267,36 @@ const themeIndex = new Map(ALL_THEMES.map((t) => [t.id, t]));
 const packIndex = new Map(THEME_PACKS.map((p) => [p.id, p]));
 
 export function getTheme(id: string | null | undefined): BackgroundTheme {
+  if (id?.startsWith(PHOTO_THEME_PREFIX)) {
+    const photo = usePhotoThemeStore.getState().photos.find((p) => p.id === id);
+    if (photo) return photoTheme(photo);
+  }
   return (id && themeIndex.get(id)) || FREE_THEMES[0];
+}
+
+/** Darkening over a photo, light at the top and stronger behind the text. */
+const PHOTO_SHADE: Record<PhotoDim, readonly [string, string, ...string[]]> = {
+  soft: ['rgba(10,6,20,0.12)', 'rgba(10,6,20,0.3)', 'rgba(10,6,20,0.45)'],
+  medium: ['rgba(10,6,20,0.25)', 'rgba(10,6,20,0.45)', 'rgba(10,6,20,0.6)'],
+  strong: ['rgba(10,6,20,0.45)', 'rgba(10,6,20,0.62)', 'rgba(10,6,20,0.75)'],
+};
+
+/** A user's photo as a theme. Pro only: premium with no pack, so packs can't unlock it. */
+export function photoTheme(photo: PhotoTheme): BackgroundTheme {
+  return {
+    id: photo.id,
+    name: 'My photo',
+    tier: 'premium',
+    packId: null,
+    colors: PHOTO_SHADE[photo.dim],
+    ...vertical,
+    textColor: '#FFFFFF',
+    mutedTextColor: 'rgba(255,255,255,0.8)',
+    accent: '#F3DA97',
+    motion: 'none',
+    isLight: false,
+    image: photo.uri,
+  };
 }
 
 export function getThemePack(id: ThemePackId): ThemePack {
