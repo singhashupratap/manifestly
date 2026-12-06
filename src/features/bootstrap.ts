@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { auth } from '@/services/auth';
@@ -9,12 +9,12 @@ import { selectTier, useSubscriptionStore } from '@/store/useSubscriptionStore';
 import { useUserStore } from '@/store/useUserStore';
 
 /** Routes a notification may open. Anything else falls back to Home. */
-const NOTIFICATION_ROUTES = new Set(['/', '/profile', '/audio', '/vision']);
+const NOTIFICATION_ROUTES = new Set(['/home', '/profile', '/audio', '/vision']);
 
 function openFromNotification(response: Notifications.NotificationResponse | null) {
   if (!response) return;
   const url = (response.notification.request.content.data as { url?: unknown } | null)?.url;
-  const target = typeof url === 'string' && NOTIFICATION_ROUTES.has(url) ? url : '/';
+  const target = typeof url === 'string' && NOTIFICATION_ROUTES.has(url) ? url : '/home';
   if (useUserStore.getState().onboarding.completed) router.push(target as Href);
 }
 
@@ -78,9 +78,11 @@ export function useAppBootstrap(ready: boolean) {
     cleanups.push(() => appStateSub.remove());
 
     // Notification taps (cold start and while running).
-    openFromNotification(Notifications.getLastNotificationResponse());
-    const responseSub = Notifications.addNotificationResponseReceivedListener(openFromNotification);
-    cleanups.push(() => responseSub.remove());
+    if (Platform.OS !== 'web') {
+      openFromNotification(Notifications.getLastNotificationResponse());
+      const responseSub = Notifications.addNotificationResponseReceivedListener(openFromNotification);
+      cleanups.push(() => responseSub.remove());
+    }
 
     return () => cleanups.forEach((c) => c());
   }, [ready]);

@@ -10,7 +10,7 @@ import { usePlaybackStore } from '@/store/usePlaybackStore';
 import { NOW_PLAYING_HEIGHT } from '@/components/audio/NowPlayingBar';
 
 const TAB_META: Record<string, { label: string; Icon: LucideIcon; order: number }> = {
-  index: { label: 'Home', Icon: Sun, order: 0 },
+  home: { label: 'Home', Icon: Sun, order: 0 },
   audio: { label: 'Audio', Icon: Headphones, order: 1 },
   vision: { label: 'Vision', Icon: Sparkles, order: 2 },
   profile: { label: 'Profile', Icon: UserRound, order: 3 },

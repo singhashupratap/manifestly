@@ -42,17 +42,17 @@ export default function TrialPaywall() {
 
   // Already entitled (e.g. restored on another device): nothing to sell here.
   useEffect(() => {
-    if (isPro) router.replace('/(tabs)');
+    if (isPro) router.replace('/home');
   }, [isPro]);
 
-  const close = () => router.replace('/(tabs)');
+  const close = () => router.replace('/home');
 
   const start = async () => {
-    if (await buyPlan(plan)) router.replace('/(tabs)');
+    if (await buyPlan(plan)) router.replace('/home');
   };
 
   const onRestore = async () => {
-    if (await restore()) router.replace('/(tabs)');
+    if (await restore()) router.replace('/home');
   };
 
   return (

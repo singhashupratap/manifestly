@@ -137,8 +137,11 @@ export const useSubscriptionStore = create<SubscriptionState>()(
 /** Effective plan used by every gate in the app. */
 export const selectTier = (s: SubscriptionState): PlanTier => s.demoOverride ?? s.snapshot.tier;
 
+const NO_PACKS: ThemePackId[] = [];
+
+/** Stable empty array keeps React selectors from re-rendering in a loop. */
 export const selectOwnedPacks = (s: SubscriptionState): ThemePackId[] =>
-  s.demoOverride === 'free' ? [] : s.snapshot.ownedPackIds;
+  s.demoOverride === 'free' ? NO_PACKS : s.snapshot.ownedPackIds;
 
 /** Non-reactive read for store actions and services. */
 export const getTier = (): PlanTier => selectTier(useSubscriptionStore.getState());

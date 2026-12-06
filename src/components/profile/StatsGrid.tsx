@@ -43,5 +43,5 @@ export function StatsGrid() {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: { width: '31.6%', borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: 2 },
+  tile: { flexBasis: '30%', flexGrow: 1, borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: 2 },
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +24,7 @@ export interface OnboardingShellProps {
 }
 
 export function OnboardingShell({ step, title, subtitle, children, footer, showBack = true, headerRight }: OnboardingShellProps) {
+  const canGoBack = useCanGoBack();
   const insets = useSafeAreaInsets();
   const { colors, scheme } = useAppTheme();
   return (
@@ -33,7 +34,7 @@ export function OnboardingShell({ step, title, subtitle, children, footer, showB
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
           <View style={styles.headerSide}>
-            {showBack && router.canGoBack() ? (
+            {showBack && canGoBack ? (
               <IconButton
                 icon={<ChevronLeft size={22} color={colors.text} />}
                 onPress={() => router.back()}

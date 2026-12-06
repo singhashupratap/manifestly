@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useCanGoBack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, Mail } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -27,6 +27,7 @@ const RESEND_SECONDS = 30;
 /** Screen 3 — Sign up / Log in (Apple, Google, Email OTP, Guest). */
 export default function SignIn() {
   const { mode } = useLocalSearchParams<{ mode?: 'signup' | 'login' }>();
+  const canGoBack = useCanGoBack();
   const isLogin = mode === 'login';
   const insets = useSafeAreaInsets();
   const { colors, scheme } = useAppTheme();
@@ -62,7 +63,7 @@ export default function SignIn() {
     haptic.success();
     const { onboarding } = useUserStore.getState();
     if (router.canDismiss()) router.dismissAll();
-    router.replace(onboarding.trialOfferSeen ? '/(tabs)' : '/paywall/trial');
+    router.replace(onboarding.trialOfferSeen ? '/home' : '/paywall/trial');
   };
 
   const handle = async (kind: Busy, run: () => Promise<AuthResult>) => {
@@ -115,7 +116,7 @@ export default function SignIn() {
       <AnimatedGradient />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
-          {router.canGoBack() ? (
+          {canGoBack ? (
             <IconButton
               icon={<ChevronLeft size={22} color={colors.text} />}
               onPress={() => (phase === 'code' ? setPhase('email') : router.back())}
