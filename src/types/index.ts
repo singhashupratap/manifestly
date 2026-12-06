@@ -143,7 +143,7 @@ export type VisionCategory = 'career' | 'travel' | 'home' | 'health' | 'love' | 
 
 export interface VisionItem {
   id: string;
-  /** Permanent file URI inside the app's document directory. */
+  /** Path relative to the document directory (e.g. `vision/<id>.jpg`); resolve with `mediaUri()`. */
   uri: string;
   width: number;
   height: number;
