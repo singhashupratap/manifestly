@@ -5,7 +5,7 @@ import { Alert, Platform } from 'react-native';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { zustandStorage } from '@/lib/storage';
-import { deviceLocale, deviceRegion } from '@/lib/region';
+import { activeRegion, deviceLocale } from '@/lib/region';
 import { useAffirmationStore } from '@/store/useAffirmationStore';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import { useChantStore } from '@/store/useChantStore';
@@ -129,7 +129,7 @@ export async function touchProfile() {
       provider: user?.provider ?? null,
       platform: Platform.OS,
       app_version: Constants.expoConfig?.version ?? null,
-      country: deviceRegion(),
+      country: activeRegion(),
       locale: deviceLocale(),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? null,
       last_seen_at: new Date().toISOString(),
