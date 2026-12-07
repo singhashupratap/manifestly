@@ -24,7 +24,7 @@ export default function RemindersStep() {
   const setReminderSlots = useUserStore((s) => s.setReminderSlots);
   const [selected, setSelected] = useState<Slot[]>(() => {
     const fromStore = existing.map((r) => r.slot).filter((s): s is Slot => s !== 'custom');
-    return fromStore.length > 0 ? fromStore : ['morning', 'midday', 'night'];
+    return fromStore.length > 0 ? fromStore : ['morning', 'night'];
   });
   const [busy, setBusy] = useState(false);
 
@@ -53,7 +53,7 @@ export default function RemindersStep() {
     <OnboardingShell
       step={3}
       title="When should we remind you?"
-      subtitle="A gentle affirmation at the right moment keeps your ritual alive. Most people choose 3 a day."
+      subtitle="A gentle affirmation at the right moment keeps your ritual alive. 11:11 is a favourite moment to make a wish."
       footer={
         <>
           <Button title="Turn On Reminders" onPress={enable} loading={busy} disabled={selected.length === 0} />
@@ -86,7 +86,7 @@ export default function RemindersStep() {
       <GlassCard style={styles.note}>
         <AppText variant="caption" tone="muted">
           The free plan delivers 1 reminder a day (your earliest). Pro unlocks your full schedule and custom times. You
-          can change this anytime in Profile.
+          can change any time, to any minute, in Profile.
         </AppText>
       </GlassCard>
     </OnboardingShell>

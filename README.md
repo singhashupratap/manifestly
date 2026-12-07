@@ -107,6 +107,8 @@ Free users get a real taste of Pro instead of hard walls:
   background, with a Light / Medium / Dark shade so the words stay readable.
 - **Theme across the app:** the chosen background theme (or photo) is shown behind every main
   screen, with text and cards adapting to it. Turn it off in Profile → Personalize.
+- **Reminders:** any minute of the day (type it, hold the arrows, or tap a popular time such as
+  11:11). Defaults are 11:11 AM and 11:11 PM; free delivers the earliest one, Pro the whole schedule.
 - **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
 
 ## Country pricing

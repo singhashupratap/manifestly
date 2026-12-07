@@ -101,6 +101,15 @@ export function syncReminders(): Promise<void> {
   return syncChain;
 }
 
+/** Older plain labels ("Morning") read as "Morning affirmation for Asha"; new descriptive ones are used as they are. */
+const PLAIN_LABELS = ['morning', 'midday', 'evening', 'night', 'reminder'];
+function reminderTitle(label: string, firstName: string) {
+  if (PLAIN_LABELS.includes(label.trim().toLowerCase())) {
+    return firstName ? `${label} affirmation for ${firstName}` : `Your ${label.toLowerCase()} affirmation`;
+  }
+  return firstName ? `${label} · ${firstName}` : label;
+}
+
 async function doSync() {
   if (Platform.OS === 'web') return;
   const store = useUserStore.getState();
@@ -114,7 +123,7 @@ async function doSync() {
     for (const [i, reminder] of deliverable.entries()) {
       ids[reminder.id] = await Notifications.scheduleNotificationAsync({
         content: {
-          title: firstName ? `${reminder.label} affirmation for ${firstName}` : `Your ${reminder.label.toLowerCase()} affirmation`,
+          title: reminderTitle(reminder.label, firstName),
           body: pickAffirmationText(daySalt + i * 13 + reminder.hour),
           data: { kind: 'affirmation', url: '/home' },
         },

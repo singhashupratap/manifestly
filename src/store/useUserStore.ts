@@ -24,11 +24,26 @@ export type Appearance = 'system' | 'light' | 'dark';
 export type AudioQuality = 'standard' | 'high';
 export type NotificationPermission = 'undetermined' | 'granted' | 'denied';
 
+/** Onboarding choices. 11:11 AM and 11:11 PM are on by default. */
 export const REMINDER_PRESETS: Record<Exclude<ReminderSlot, 'custom'>, { label: string; hour: number; minute: number }> = {
-  morning: { label: 'Morning', hour: 8, minute: 0 },
-  midday: { label: 'Midday', hour: 13, minute: 0 },
-  night: { label: 'Night', hour: 21, minute: 30 },
+  morning: { label: '11:11 Make a wish ✨', hour: 11, minute: 11 },
+  midday: { label: '3:33 Gratitude pause 🙏', hour: 15, minute: 33 },
+  night: { label: '11:11 Night intention 🌙', hour: 23, minute: 11 },
 };
+
+/** Ready-made reminder names to tap instead of typing. */
+export const REMINDER_LABEL_IDEAS = [
+  'Make a wish ✨',
+  'Rise & shine affirmation ☀️',
+  'Gratitude pause 🙏',
+  'Money mindset check-in 💰',
+  'Breathe & believe 🌿',
+  'Visualize your dream 🎯',
+  'Self-love moment 💖',
+  'Chant time 📿',
+  'Night intention 🌙',
+  'Script tomorrow ✍️',
+];
 
 interface Preferences {
   themeId: string;
