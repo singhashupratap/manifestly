@@ -116,7 +116,7 @@ function buildThemedPalette(theme: { isLight: boolean; colors: readonly string[]
         ...base,
         background: solid,
         backgroundSolid: solid,
-        backgroundAlt: 'rgba(255,255,255,0.5)',
+        backgroundAlt: 'rgba(76,56,140,0.08)',
         surface: 'rgba(255,255,255,0.78)',
         border: 'rgba(30,26,46,0.09)',
       }

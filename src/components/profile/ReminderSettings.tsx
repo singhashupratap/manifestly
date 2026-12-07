@@ -14,7 +14,13 @@ import { useUserStore } from '@/store/useUserStore';
 import type { Reminder } from '@/types';
 import { TimePickerSheet, type TimeValue } from './TimePickerSheet';
 
-const NEW_REMINDER: TimeValue = { hour: 18, minute: 0, label: 'Evening' };
+/** Suggested time for a new reminder: the first of these not already in the schedule. */
+const NEW_REMINDER_IDEAS: TimeValue[] = [
+  { hour: 11, minute: 11, label: '11:11 Make a wish ✨' },
+  { hour: 23, minute: 11, label: '11:11 Night intention 🌙' },
+  { hour: 15, minute: 33, label: '3:33 Gratitude pause 🙏' },
+  { hour: 7, minute: 0, label: 'Rise & shine affirmation ☀️' },
+];
 
 /** Daily affirmation reminder schedule. Free delivers the earliest one; Pro delivers all. */
 export function ReminderSettings() {
@@ -29,6 +35,7 @@ export function ReminderSettings() {
     void getNotificationPermission();
   }, []);
 
+  const newReminder = NEW_REMINDER_IDEAS.find((t) => !reminders.some((r) => r.hour === t.hour && r.minute === t.minute)) ?? NEW_REMINDER_IDEAS[0];
   const delivered = new Set(deliverableReminders(reminders, tier).map((r) => r.id));
   const activeCount = reminders.filter((r) => r.enabled).length;
 
@@ -89,6 +96,12 @@ export function ReminderSettings() {
         />
       ) : null}
 
+      {reminders.length === 0 ? (
+        <AppText variant="caption" tone="muted" align="center">
+          No reminders yet. Try 11:11 AM to make a wish and 11:11 PM to set tomorrow's intention.
+        </AppText>
+      ) : null}
+
       {reminders.map((r) => {
         const paused = r.enabled && !delivered.has(r.id);
         return (
@@ -133,7 +146,7 @@ export function ReminderSettings() {
       <TimePickerSheet
         visible={editing !== null}
         title={editing === 'new' ? 'New reminder' : 'Edit reminder'}
-        initial={editing && editing !== 'new' ? { hour: editing.hour, minute: editing.minute, label: editing.label } : NEW_REMINDER}
+        initial={editing && editing !== 'new' ? { hour: editing.hour, minute: editing.minute, label: editing.label } : newReminder}
         onClose={() => setEditing(null)}
         onSubmit={submit}
       />
