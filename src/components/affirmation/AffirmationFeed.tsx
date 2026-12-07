@@ -43,6 +43,8 @@ export interface AffirmationFeedProps {
   onPageViewed: (index: number, a: Affirmation) => void;
   /** Adds a final "unlock more" page after the last affirmation (free daily limit). */
   upsell?: { title: string; body: string; cta: string; onPress: () => void } | null;
+  /** No card of its own: the screen already shows the theme, so it stays clear behind the text. */
+  transparent?: boolean;
 }
 
 const UPSELL_KEY = '__upsell__';
@@ -114,16 +116,21 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
               </AppText>
             </View>
           ) : null}
-          <AffirmationText text={personalize(callbacks.current.textFor(item.affirmation), firstName)} font={font} color={theme.textColor} />
+          <AffirmationText
+            text={personalize(callbacks.current.textFor(item.affirmation), firstName)}
+            font={font}
+            color={theme.textColor}
+            shadow={!!callbacks.current.transparent && !theme.isLight}
+          />
         </View>
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [height, firstName, font, theme.textColor, theme.mutedTextColor, theme.isLight, props.languageLabel],
+    [height, firstName, font, theme.textColor, theme.mutedTextColor, theme.isLight, props.languageLabel, props.transparent],
   );
 
   return (
-    <View style={styles.card} onLayout={onLayout}>
-      <ThemeBackground theme={theme} />
+    <View style={[styles.card, props.transparent && styles.cardClear]} onLayout={onLayout}>
+      {props.transparent ? null : <ThemeBackground theme={theme} />}
 
       {height > 0 && items.length > 0 ? (
         <FlatList
@@ -286,6 +293,7 @@ function SwipeHint({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: radii.xxl, overflow: 'hidden' },
+  cardClear: { borderRadius: 0 },
   page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl + spacing.xl },
   upsell: { gap: spacing.md, paddingBottom: spacing.xl },
   crown: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },

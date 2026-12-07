@@ -40,7 +40,7 @@ const READ_DWELL_MS = 4000;
 export default function Home() {
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
-  const { colors } = useAppTheme();
+  const { colors, backdrop } = useAppTheme();
   const theme = useActiveTheme();
   const { tier } = useEntitlement();
   const guard = useGate();
@@ -203,6 +203,7 @@ export default function Home() {
         <AffirmationFeed
           items={items}
           theme={theme}
+          transparent={!!backdrop}
           font={font}
           firstName={firstName}
           favorites={favorites}
