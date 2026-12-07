@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { addDays, daysBetween, toDayKey } from '@/lib/dates';
 import { zustandStorage } from '@/lib/storage';
 import type { RitualProgress, RitualStep } from '@/types';
+import { track } from '@/services/analytics';
 
 /** Streak lengths that get a celebration. */
 export const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 100, 200, 365] as const;
@@ -64,6 +65,7 @@ export const useProgressStore = create<ProgressState>()(
         const done = Number(next.affirmation) + Number(next.audio) + Number(next.gratitude);
         set((s) => ({ ritual: next, history: { ...s.history, [today]: done } }));
         get().registerActivity();
+        if (done === 3) track('ritual_complete');
         return { ritualJustCompleted: done === 3 };
       },
 
@@ -77,6 +79,7 @@ export const useProgressStore = create<ProgressState>()(
         const continued = gap === 1 || rested;
         const current = continued ? streak.current + 1 : 1;
         const milestone = (STREAK_MILESTONES as readonly number[]).includes(current);
+        if (milestone) track('streak_milestone', { days: current });
         set({
           streak: {
             current,

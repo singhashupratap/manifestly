@@ -5,6 +5,7 @@ import { createId } from '@/lib/id';
 import { zustandStorage } from '@/lib/storage';
 import type { Affirmation, GateResult } from '@/types';
 import { getTier } from './useSubscriptionStore';
+import { track } from '@/services/analytics';
 
 export const CUSTOM_AFFIRMATION_MAX_LENGTH = 160;
 
@@ -35,6 +36,7 @@ export const useAffirmationStore = create<AffirmationState>()(
         if (!gate.allowed || !value) return gate;
         const item: CustomAffirmation = { id: `custom-${createId()}`, text: value, createdAt: new Date().toISOString() };
         set((s) => ({ custom: [...s.custom, item] }));
+        track('affirmation_created');
         return { ...gate, item };
       },
 

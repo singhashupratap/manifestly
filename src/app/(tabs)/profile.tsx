@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
 import { Avatar } from '@/components/profile/Avatar';
+import { CloudBackupRow } from '@/components/profile/CloudBackupRow';
 import { DeveloperCard } from '@/components/profile/DeveloperCard';
 import { PlanCard } from '@/components/profile/PlanCard';
 import { ReminderSettings } from '@/components/profile/ReminderSettings';
@@ -40,6 +41,7 @@ import { createId } from '@/lib/id';
 import { firstNameOf } from '@/lib/text';
 import { stop as stopAudio } from '@/services/audioEngine';
 import { auth } from '@/services/auth';
+import { backupNow } from '@/services/cloudBackup';
 import { haptic } from '@/services/haptics';
 import { emailSupport, openPrivacyPolicy, openTerms, sendFeedback } from '@/services/links';
 import { openStoreReviewPage } from '@/services/review';
@@ -123,6 +125,8 @@ export default function ProfileScreen() {
           setWorking(true);
           stopAudio();
           try {
+            // Save the latest changes first so nothing is lost after signing out (max 8 s).
+            await Promise.race([backupNow({ onlyIfChanged: true }), new Promise((r) => setTimeout(r, 8000))]).catch(() => undefined);
             await auth.signOut();
             await useSubscriptionStore.getState().logOut();
           } finally {
@@ -256,6 +260,7 @@ export default function ProfileScreen() {
         </SettingsGroup>
 
         <SettingsGroup title="Account">
+          <CloudBackupRow />
           {isGuest ? (
             <SettingsRow
               icon={<LogIn size={18} color={colors.primary} />}

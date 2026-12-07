@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { toDayKey } from '@/lib/dates';
 import { zustandStorage } from '@/lib/storage';
 import type { JournalEntry } from '@/types';
+import { track } from '@/services/analytics';
 
 type EntryFields = Pick<JournalEntry, 'gratitude' | 'manifesting' | 'reflection'>;
 
@@ -30,6 +31,7 @@ export const useJournalStore = create<JournalState>()(
           updatedAt: new Date().toISOString(),
         };
         const isEmpty = !entry.gratitude.trim() && !entry.manifesting.trim() && !entry.reflection.trim();
+        if (!existing && !isEmpty) track('journal_entry_added');
         set((s) => {
           if (isEmpty) {
             const { [date]: _removed, ...rest } = s.entries;

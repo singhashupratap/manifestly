@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { type PlanDisplay } from '@/constants/products';
 import { regionalCatalog } from '@/constants/regionalPricing';
 import { activeRegion, deviceLocale } from '@/lib/region';
+import { track } from '@/services/analytics';
 import { haptic } from '@/services/haptics';
 import { requestNotificationPermission, scheduleTrialReminder, syncReminders } from '@/services/notifications';
 import { useSubscriptionStore } from '@/store/useSubscriptionStore';
@@ -35,6 +36,7 @@ export function usePurchaseFlow() {
     if (outcome.status === 'cancelled') return false;
     if (outcome.status === 'error') {
       haptic.error();
+      track('purchase_failed', { plan, message: outcome.message.slice(0, 120) });
       Alert.alert('Purchase failed', outcome.message);
       return false;
     }
@@ -42,6 +44,7 @@ export function usePurchaseFlow() {
       Alert.alert('Almost there', 'Your purchase is pending approval. Access will unlock as soon as it completes.');
       return false;
     }
+    track('purchase_success', { plan, tier: outcome.snapshot.tier });
     haptic.success();
     if (outcome.snapshot.tier === 'trial') {
       // The trial paywall promises a Day-5 reminder, so ask for permission if we never did.
@@ -61,8 +64,10 @@ export function usePurchaseFlow() {
       return false;
     }
     const owned = outcome.snapshot.ownedPackIds.includes(packId);
-    if (owned) haptic.success();
-    else Alert.alert('Almost there', 'Your purchase is pending approval. The theme will unlock once it completes.');
+    if (owned) {
+      haptic.success();
+      track('purchase_success', { pack: packId });
+    } else Alert.alert('Almost there', 'Your purchase is pending approval. The theme will unlock once it completes.');
     return owned;
   }, []);
 
@@ -78,6 +83,7 @@ export function usePurchaseFlow() {
       const { tier, ownedPackIds } = outcome.snapshot;
       if (tier !== 'free' || ownedPackIds.length > 0) {
         haptic.success();
+        track('restore_success', { tier, packs: ownedPackIds.length });
         const parts = [tier !== 'free' ? 'your Pro subscription' : null, ownedPackIds.length ? `${ownedPackIds.length} theme pack(s)` : null]
           .filter(Boolean)
           .join(' and ');
