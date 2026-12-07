@@ -56,7 +56,7 @@ export default function Paywall() {
           <View style={[styles.badge, { backgroundColor: colors.goldSoft }]}>
             <Sparkles size={14} color={colors.gold} />
             <AppText variant="overline" tone="gold">
-              Manifest Pro
+              Manifestly Pro
             </AppText>
           </View>
           <AppText variant="title" align="center" accessibilityRole="header">

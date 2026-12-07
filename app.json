@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Manifest",
+    "name": "Manifestly",
     "slug": "manifest-app",
     "scheme": "manifest",
     "version": "1.0.0",
@@ -18,7 +18,7 @@
     "android": {
       "package": "com.yourcompany.manifest",
       "adaptiveIcon": {
-        "backgroundColor": "#F4EFFA",
+        "backgroundColor": "#2A2858",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -36,10 +36,10 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
+          "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F7F3FB",
-          "dark": { "backgroundColor": "#120F1F" }
+          "backgroundColor": "#26244F",
+          "dark": { "backgroundColor": "#1C1B3E" }
         }
       ],
       "expo-font",
@@ -48,7 +48,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Manifest uses your microphone so you can record affirmations in your own voice.",
+          "microphonePermission": "Manifestly uses your microphone so you can record affirmations in your own voice.",
           "enableBackgroundPlayback": true,
           "enableBackgroundRecording": false
         }
@@ -56,7 +56,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Manifest uses your photo library so you can add images to your Vision Board.",
+          "photosPermission": "Manifestly uses your photo library so you can add images to your vision board, backgrounds and profile.",
           "cameraPermission": false,
           "microphonePermission": false
         }

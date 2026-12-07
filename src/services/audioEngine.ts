@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { createAudioPlayer, type AudioPlayer, type AudioStatus } from 'expo-audio';
+import { config } from '@/lib/config';
 import { CHIME_SOURCE, getSoundscape } from '@/data/soundscapes';
 import { cueAt } from '@/data/meditations';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
@@ -80,7 +81,7 @@ function startBed(soundscapeId: string) {
 function lockScreen(title: string, subtitle: string) {
   if (Platform.OS === 'web' || !music) return;
   try {
-    music.setActiveForLockScreen(true, { title, artist: subtitle || 'Manifest', albumTitle: 'Manifest' });
+    music.setActiveForLockScreen(true, { title, artist: subtitle || config.appName, albumTitle: config.appName });
   } catch (e) {
     if (__DEV__) console.warn('[audio] lock screen controls unavailable', e);
   }

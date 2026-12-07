@@ -204,7 +204,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   journalHistory: { title: 'Your Whole Journey, Saved', subtitle: 'See every journal entry, not just the last 7 days.' },
   streakInsights: { title: 'See Your Growth', subtitle: 'Unlock streak insights and ritual trends.' },
   reminderLimit: { title: 'Reminders All Day Long', subtitle: 'Create a custom schedule with unlimited reminders.' },
-  profile: { title: 'Go Pro', subtitle: 'Everything in Manifest, unlocked.' },
+  profile: { title: 'Go Pro', subtitle: 'Everything in Manifestly, unlocked.' },
   meditationPreview: { title: 'Keep Going — Finish This Session', subtitle: 'That was the first minute. Unlock every meditation and the music behind it.' },
   dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
   customAffirmationLimit: { title: 'Write Every Affirmation You Need', subtitle: 'Free includes 1 personal affirmation. Pro lets you add unlimited.' },
