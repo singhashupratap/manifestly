@@ -6,7 +6,7 @@ import { config } from '@/lib/config';
  * Stores keep paths *relative* to it because iOS changes the absolute container path
  * between app updates.
  */
-export const MEDIA_FOLDERS = { recordings: 'recordings', meditations: 'meditations', vision: 'vision', themes: 'themes' } as const;
+export const MEDIA_FOLDERS = { recordings: 'recordings', meditations: 'meditations', vision: 'vision', themes: 'themes', avatar: 'avatar' } as const;
 type Folder = keyof typeof MEDIA_FOLDERS;
 
 function folder(name: Folder): Directory {

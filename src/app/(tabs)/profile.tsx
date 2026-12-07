@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';
 import {
   Bell,
@@ -11,6 +12,8 @@ import {
   Mail,
   Moon,
   Palette,
+  Camera,
+  ImagePlus,
   Pencil,
   ShieldCheck,
   Trash2,
@@ -20,22 +23,24 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
+import { Avatar } from '@/components/profile/Avatar';
 import { DeveloperCard } from '@/components/profile/DeveloperCard';
 import { PlanCard } from '@/components/profile/PlanCard';
 import { ReminderSettings } from '@/components/profile/ReminderSettings';
 import { SettingsGroup, SettingsRow } from '@/components/profile/SettingsRow';
 import { StatsGrid } from '@/components/profile/StatsGrid';
-import { AppText, BottomSheet, Button, GlassCard, IconButton, SegmentedControl, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, GlassCard, IconButton, PressableScale, SegmentedControl, TextField } from '@/components/ui';
 import { getTheme } from '@/constants/backgrounds';
 import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { config } from '@/lib/config';
+import { createId } from '@/lib/id';
 import { firstNameOf } from '@/lib/text';
 import { stop as stopAudio } from '@/services/audioEngine';
 import { auth } from '@/services/auth';
 import { haptic } from '@/services/haptics';
 import { emailSupport, openPrivacyPolicy, openTerms } from '@/services/links';
-import { deleteAllMedia } from '@/services/mediaFiles';
+import { deleteAllMedia, deleteMedia, persistFile } from '@/services/mediaFiles';
 import { cancelAllNotifications } from '@/services/notifications';
 import { isDemoToggleAvailable, resetAllStores, useSubscriptionStore, useUserStore, type Appearance, type AudioQuality } from '@/store';
 
@@ -64,7 +69,36 @@ export default function ProfileScreen() {
 
   const isGuest = authState.status === 'guest';
   const user = authState.user;
-  const initial = (firstName.trim()[0] ?? '✦').toUpperCase();
+  const photoUri = useUserStore((s) => s.profile.photoUri);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+
+  const openProfileEditor = () => {
+    setNameDraft(firstName);
+    setEditingName(true);
+  };
+
+  const choosePhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+    if (result.canceled || !result.assets[0]) return;
+    setSavingPhoto(true);
+    try {
+      const uri = await persistFile(result.assets[0].uri, 'avatar', createId(), '.jpg');
+      const previous = useUserStore.getState().profile.photoUri;
+      useUserStore.getState().setProfilePhoto(uri);
+      if (previous && previous !== uri) deleteMedia(previous);
+      haptic.success();
+    } catch {
+      Alert.alert('Could not use this photo', 'Please try another one.');
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const removePhoto = () => {
+    const previous = useUserStore.getState().profile.photoUri;
+    useUserStore.getState().setProfilePhoto(null);
+    deleteMedia(previous);
+  };
   const accountLine = isGuest
     ? 'Guest · data stays on this device'
     : user
@@ -137,11 +171,12 @@ export default function ProfileScreen() {
       <ScreenBackdrop />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabSpace + spacing.lg }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <AppText variant="title" color={colors.onPrimary}>
-              {initial}
-            </AppText>
-          </View>
+          <PressableScale onPress={openProfileEditor} accessibilityRole="button" accessibilityLabel={photoUri ? 'Change profile photo' : 'Add a profile photo'}>
+            <Avatar photoUri={photoUri} name={firstName} size={60} />
+            <View style={[styles.cameraBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.backgroundSolid }]}>
+              <Camera size={13} color={colors.primary} />
+            </View>
+          </PressableScale>
           <View style={styles.flex}>
             <AppText variant="title" numberOfLines={1} accessibilityRole="header">
               {firstName || 'Your profile'}
@@ -152,11 +187,8 @@ export default function ProfileScreen() {
           </View>
           <IconButton
             icon={<Pencil size={18} color={colors.text} />}
-            onPress={() => {
-              setNameDraft(firstName);
-              setEditingName(true);
-            }}
-            accessibilityLabel="Edit name"
+            onPress={openProfileEditor}
+            accessibilityLabel="Edit profile"
           />
         </View>
 
@@ -243,9 +275,28 @@ export default function ProfileScreen() {
         </AppText>
       </ScrollView>
 
-      <BottomSheet visible={editingName} onClose={() => setEditingName(false)} title="What should we call you?">
+      <BottomSheet visible={editingName} onClose={() => setEditingName(false)} title="Edit profile">
         <View style={styles.sheet}>
-          <TextField value={nameDraft} onChangeText={setNameDraft} placeholder="First name" maxLength={30} autoFocus autoCapitalize="words" returnKeyType="done" />
+          <View style={styles.photoRow}>
+            <PressableScale onPress={choosePhoto} disabled={savingPhoto} accessibilityRole="button" accessibilityLabel={photoUri ? 'Change profile photo' : 'Add a profile photo'}>
+              <Avatar photoUri={photoUri} name={nameDraft || firstName} size={96} />
+              <View style={[styles.cameraBadgeLarge, { backgroundColor: colors.primary, borderColor: colors.surfaceElevated }]}>
+                <Camera size={16} color={colors.onPrimary} />
+              </View>
+            </PressableScale>
+            <View style={styles.photoActions}>
+              <Button
+                title={savingPhoto ? 'Saving…' : photoUri ? 'Change photo' : 'Add photo'}
+                variant="secondary"
+                size="md"
+                icon={<ImagePlus size={18} color={colors.text} />}
+                onPress={choosePhoto}
+                disabled={savingPhoto}
+              />
+              {photoUri ? <Button title="Remove photo" variant="ghost" size="md" onPress={removePhoto} /> : null}
+            </View>
+          </View>
+          <TextField label="Your name" value={nameDraft} onChangeText={setNameDraft} placeholder="First name" maxLength={30} autoCapitalize="words" returnKeyType="done" />
           <Button
             title="Save"
             onPress={() => {
@@ -264,7 +315,10 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  cameraBadge: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  cameraBadgeLarge: { position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  photoActions: { flex: 1, gap: spacing.xs },
   flex: { flex: 1 },
   section: { gap: spacing.sm },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },

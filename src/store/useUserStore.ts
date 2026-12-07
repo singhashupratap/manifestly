@@ -47,7 +47,8 @@ interface Preferences {
 }
 
 interface UserState {
-  profile: { firstName: string; goals: GoalId[] };
+  /** `photoUri`: profile photo path relative to the document directory (`avatar/<id>.jpg`). */
+  profile: { firstName: string; goals: GoalId[]; photoUri?: string | null };
   auth: { status: AuthStatus; user: AuthUser | null };
   /** `lastUpsellAt`: epoch ms of the last proactive (milestone) paywall, to keep upsells rare. */
   onboarding: { completed: boolean; trialOfferSeen: boolean; lastUpsellAt?: number };
@@ -56,6 +57,7 @@ interface UserState {
   notificationPermission: NotificationPermission;
 
   setFirstName(name: string): void;
+  setProfilePhoto(uri: string | null): void;
   setGoals(goals: GoalId[]): void;
   completeOnboarding(): void;
   markTrialOfferSeen(): void;
@@ -117,6 +119,7 @@ export const useUserStore = create<UserState>()(
       ...initialState,
 
       setFirstName: (name) => set((s) => ({ profile: { ...s.profile, firstName: name.trim().slice(0, 40) } })),
+      setProfilePhoto: (photoUri) => set((s) => ({ profile: { ...s.profile, photoUri } })),
 
       setGoals: (goals) =>
         set((s) => ({
