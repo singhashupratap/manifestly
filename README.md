@@ -80,7 +80,9 @@ RevenueCat: entitlement `pro`; offering `default` with `$rc_monthly` → `manife
 non-consumables `manifest_theme_pack_{cosmic,golden,ocean,forest,luxe}`.
 Then set the `EXPO_PUBLIC_*` keys in `.env` and `EXPO_PUBLIC_DEMO_MODE=false`.
 
-Replace `com.yourcompany.manifest` in `app.json` with your bundle identifier.
+Bundle id / package: `com.ashutoshsingh.manifestly` (`app.json`). It can never change once the app is in a store.
+
+"Sign in with Apple" is hidden on Android until `EXPO_PUBLIC_APPLE_SIGN_IN_ANDROID=true`: Apple's web flow there needs an Apple Developer account (Services ID + key in Supabase).
 
 ## Scripts
 

@@ -17,6 +17,7 @@ const env = {
   termsUrl: process.env.EXPO_PUBLIC_TERMS_URL,
   supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
   appStoreId: process.env.EXPO_PUBLIC_APP_STORE_ID,
+  appleSignInAndroid: process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ANDROID,
 };
 
 const clean = (v: string | undefined) => (v && v.trim().length > 0 ? v.trim() : null);
@@ -43,6 +44,11 @@ export const config = {
   supportEmail: clean(env.supportEmail) ?? 'support@example.com',
   /** Numeric App Store id (from App Store Connect), for the "Rate <app name>" link. */
   appStoreId: clean(env.appStoreId),
+  /**
+   * Show "Sign in with Apple" on Android. Off by default: it uses Apple's web flow, which
+   * needs an Apple Developer account (Services ID + key configured in Supabase).
+   */
+  appleSignInOnAndroid: clean(env.appleSignInAndroid)?.toLowerCase() === 'true',
   /** Purchases use the mock service (instant, local) instead of RevenueCat. */
   useMockPurchases: forceDemo || isExpoGo || revenueCatKey === null || Platform.OS === 'web',
   /** Auth uses the mock service (local account, OTP `123456`) instead of Supabase. */

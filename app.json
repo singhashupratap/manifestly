@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.yourcompany.manifest",
+      "bundleIdentifier": "com.ashutoshsingh.manifestly",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -16,7 +16,7 @@
       }
     },
     "android": {
-      "package": "com.yourcompany.manifest",
+      "package": "com.ashutoshsingh.manifestly",
       "adaptiveIcon": {
         "backgroundColor": "#2A2858",
         "foregroundImage": "./assets/android-icon-foreground.png",
