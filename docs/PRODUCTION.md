@@ -46,16 +46,10 @@ charges the card, UPI, wallet balance or carrier billing saved in their Apple ID
    - A new *personal* account must run a **closed test with at least 12 testers for 14 days**
      before it can publish to production. Start this early.
 
-## 2. Your own app id (do this before the first store build)
+## 2. Your own app id (done)
 
-In `app.json` replace the placeholder ids with your own, e.g. `com.yourname.manifestly`:
-
-```json
-"ios":     { "bundleIdentifier": "com.yourname.manifestly", ... },
-"android": { "package": "com.yourname.manifestly", ... }
-```
-
-These can never change once the app is in the stores. `name` (shown under the icon) can change any time.
+`app.json` uses `com.ashutoshsingh.manifestly` for both the iOS bundle id and the Android package.
+It can never change once the app is in a store; `name` (shown under the icon) can change any time.
 
 ## 3. Supabase: sign-in, database, cloud backup
 

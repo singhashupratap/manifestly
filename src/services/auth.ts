@@ -67,7 +67,7 @@ class SupabaseAuthService implements AuthService {
 
   async isAppleAvailable() {
     if (Platform.OS === 'ios') return AppleAuthentication.isAvailableAsync();
-    return Platform.OS === 'android'; // Android uses Apple's web OAuth flow via Supabase.
+    return Platform.OS === 'android' && config.appleSignInOnAndroid; // Apple's web OAuth flow via Supabase.
   }
 
   async signInWithApple(): Promise<AuthResult> {
@@ -178,7 +178,7 @@ class MockAuthService implements AuthService {
   }
 
   async isAppleAvailable() {
-    return Platform.OS === 'ios' || Platform.OS === 'android';
+    return Platform.OS === 'ios' || (Platform.OS === 'android' && config.appleSignInOnAndroid);
   }
 
   private async mockUser(provider: AuthProvider, email: string | null): Promise<AuthResult> {
