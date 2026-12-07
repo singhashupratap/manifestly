@@ -31,6 +31,26 @@ export const REMINDER_PRESETS: Record<Exclude<ReminderSlot, 'custom'>, { label: 
   night: { label: '11:11 Night intention 🌙', hour: 23, minute: 11 },
 };
 
+/** The default times before 11:11, as first saved by onboarding. */
+const OLD_DEFAULTS: { slot: Reminder['slot']; label: string; hour: number; minute: number }[] = [
+  { slot: 'morning', label: 'Morning', hour: 8, minute: 0 },
+  { slot: 'night', label: 'Night', hour: 21, minute: 30 },
+];
+
+/**
+ * Moves reminders still exactly at the old defaults to the new 11:11 ones. Anything the user
+ * changed (time or name), and the Midday reminder, is left as it is.
+ */
+export function upgradeOldDefaultReminders(reminders: Reminder[]): Reminder[] {
+  const upgraded = reminders.map((r) => {
+    const old = OLD_DEFAULTS.find((d) => d.slot === r.slot && d.label === r.label && d.hour === r.hour && d.minute === r.minute);
+    if (!old || r.slot === 'custom') return r;
+    const next = REMINDER_PRESETS[r.slot];
+    return { ...r, label: next.label, hour: next.hour, minute: next.minute, notificationId: null };
+  });
+  return upgraded.sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+}
+
 /** Ready-made reminder names to tap instead of typing. */
 export const REMINDER_LABEL_IDEAS = [
   'Make a wish ✨',
@@ -251,8 +271,14 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'user.v1',
-      version: 1,
+      version: 2,
       storage: zustandStorage,
+      // v2: untouched old default reminders (8:00 AM, 9:30 PM) become 11:11 AM / 11:11 PM.
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Partial<UserState>;
+        if (version < 2 && Array.isArray(p.reminders)) p.reminders = upgradeOldDefaultReminders(p.reminders);
+        return p as UserState;
+      },
       // Keep defaults for preferences added after the user's data was saved.
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<UserState>;
