@@ -41,7 +41,7 @@ export const config = {
   privacyUrl: clean(env.privacyUrl) ?? 'https://example.com/privacy',
   termsUrl: clean(env.termsUrl) ?? 'https://example.com/terms',
   supportEmail: clean(env.supportEmail) ?? 'support@example.com',
-  /** Numeric App Store id (from App Store Connect), for the "Rate Manifest" link. */
+  /** Numeric App Store id (from App Store Connect), for the "Rate <app name>" link. */
   appStoreId: clean(env.appStoreId),
   /** Purchases use the mock service (instant, local) instead of RevenueCat. */
   useMockPurchases: forceDemo || isExpoGo || revenueCatKey === null || Platform.OS === 'web',

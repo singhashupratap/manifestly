@@ -248,7 +248,7 @@ export default function ProfileScreen() {
         </SettingsGroup>
 
         <SettingsGroup title="Support & legal">
-          <SettingsRow icon={<Star size={18} color={colors.gold} fill={colors.gold} />} label="Rate Manifest" value="It really helps" onPress={() => void openStoreReviewPage()} />
+          <SettingsRow icon={<Star size={18} color={colors.gold} fill={colors.gold} />} label={`Rate ${config.appName}`} value="It really helps" onPress={() => void openStoreReviewPage()} />
           <SettingsRow icon={<MessageCircleHeart size={18} color={colors.primary} />} label="Send feedback or an idea" onPress={sendFeedback} />
           <SettingsRow icon={<Mail size={18} color={colors.primary} />} label="Contact support" onPress={emailSupport} />
           <SettingsRow icon={<ShieldCheck size={18} color={colors.primary} />} label="Privacy Policy" onPress={openPrivacyPolicy} />

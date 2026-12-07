@@ -75,7 +75,7 @@ export function maybeAskForReview(_moment: ReviewMoment) {
   }, PROMPT_DELAY_MS);
 }
 
-/** Profile → "Rate Manifest": opens the store's review page (the user asked, so no limits). */
+/** Profile → "Rate <app name>": opens the store's review page (the user asked, so no limits). */
 export async function openStoreReviewPage() {
   const androidPackage = Constants.expoConfig?.android?.package;
   const url =
