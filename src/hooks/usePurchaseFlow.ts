@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { type PlanDisplay } from '@/constants/products';
 import { regionalCatalog } from '@/constants/regionalPricing';
-import { activeRegion, deviceLocale } from '@/lib/region';
+import { deviceLocale, useActiveRegion } from '@/lib/region';
 import { track } from '@/services/analytics';
 import { haptic } from '@/services/haptics';
 import { requestNotificationPermission, scheduleTrialReminder, syncReminders } from '@/services/notifications';
@@ -27,7 +27,8 @@ export function usePurchaseFlow() {
     }
   }, [catalog]);
 
-  const plans: Record<BillingPlan, PlanDisplay> = catalog?.plans ?? regionalCatalog(activeRegion(), deviceLocale()).plans;
+  const region = useActiveRegion();
+  const plans: Record<BillingPlan, PlanDisplay> = catalog?.plans ?? regionalCatalog(region, deviceLocale()).plans;
   const trialAvailable = plans.yearly.hasFreeTrial || plans.monthly.hasFreeTrial;
 
   /** Resolves true when the user now has Trial/Pro access. */

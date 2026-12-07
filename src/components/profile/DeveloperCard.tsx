@@ -3,7 +3,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { FlaskConical } from 'lucide-react-native';
 import { AppText, Button, Chip, GlassCard, SegmentedControl } from '@/components/ui';
 import { REGION_PRICES, regionalCatalog } from '@/constants/regionalPricing';
-import { deviceLocale, deviceRegion, useRegionStore } from '@/lib/region';
+import { deviceLocale, deviceRegion, useActiveRegion, useRegionStore } from '@/lib/region';
 import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { config, MOCK_OTP_CODE } from '@/lib/config';
@@ -29,7 +29,9 @@ export function DeveloperCard() {
   const realTier = useSubscriptionStore((s) => s.snapshot.tier);
   const [busy, setBusy] = useState<string | null>(null);
   const regionOverride = useRegionStore((s) => s.override);
-  const region = regionOverride ?? deviceRegion();
+  const ipCountry = useRegionStore((s) => s.ipCountry);
+  const region = useActiveRegion();
+  const autoRegion = ipCountry ?? deviceRegion();
 
   const setRegion = (code: string | null) => {
     useRegionStore.getState().setOverride(code);
@@ -79,10 +81,10 @@ export function DeveloperCard() {
           Price country
         </AppText>
         <AppText variant="caption" tone="muted">
-          {regionOverride ? 'Previewing' : 'Detected'}: {region} · {sample.monthly.priceString}/month · {sample.yearly.priceString}/year
+          {regionOverride ? 'Previewing' : ipCountry ? 'Detected from internet' : 'Detected from device'}: {region} · {sample.monthly.priceString}/month · {sample.yearly.priceString}/year
         </AppText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip label={`Auto (${deviceRegion()})`} selected={!regionOverride} onPress={() => setRegion(null)} />
+          <Chip label={`Auto (${autoRegion})`} selected={!regionOverride} onPress={() => setRegion(null)} />
           {Object.entries(REGION_PRICES).map(([code, r]) => (
             <Chip key={code} label={`${r.flag} ${code}`} selected={regionOverride === code} onPress={() => setRegion(code)} />
           ))}

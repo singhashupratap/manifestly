@@ -162,6 +162,9 @@ These can never change once the app is in the stores. `name` (shown under the ic
 2. **Privacy policy and terms:** you need public URLs (e.g. a free Notion or GitHub Pages page).
    - **App Store "App Privacy":** declare email (account), user content (backup, linked to the user),
      purchases, and product interaction (analytics, not used for tracking).
+   - **Country detection:** the app asks a free IP-to-country service (api.country.is, with ipapi.co
+     and Cloudflare as fallbacks) once a week to show local prices. Say this in the policy:
+     "we use your IP address to find your country for pricing; it is not stored".
    - **Play "Data safety":** the same data, encrypted in transit; users can request deletion
      (Profile → Delete account).
 3. Build and send to the stores:

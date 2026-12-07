@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { track } from '@/services/analytics';
 import { autoBackup, touchProfile } from '@/services/cloudBackup';
+import { detectCountryFromIp } from '@/lib/region';
 import { noteAppOpened } from '@/services/review';
 import { auth } from '@/services/auth';
 import { getNotificationPermission, cancelTrialReminder, syncReminders } from '@/services/notifications';
@@ -36,6 +37,14 @@ export function useAppBootstrap(ready: boolean) {
     useSubscriptionStore
       .getState()
       .initialize(userId && !userId.startsWith('demo-') ? userId : null)
+      .catch(() => undefined);
+
+    // Country from the internet connection, so fallback / demo prices match where the user is.
+    // (Live store prices always come from the user's App Store / Play country.)
+    detectCountryFromIp()
+      .then((changed) => {
+        if (changed) useSubscriptionStore.getState().loadCatalog().catch(() => undefined);
+      })
       .catch(() => undefined);
 
     // Restore / validate the backend session.
