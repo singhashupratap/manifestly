@@ -78,3 +78,44 @@ export async function downloadMeditation(meditationId: string): Promise<string> 
   await File.downloadFileAsync(url, dest);
   return `${MEDIA_FOLDERS.meditations}/${meditationId}.mp3`;
 }
+
+/** Folders included in cloud backup (meditation tracks can simply be downloaded again). */
+export const BACKUP_FOLDERS = ['recordings', 'vision', 'themes', 'avatar'] as const satisfies readonly Folder[];
+
+/** Every backed-up media file on this device as `{ path, size }`, path relative to the document folder. */
+export function listBackupMedia(): { path: string; size: number }[] {
+  const out: { path: string; size: number }[] = [];
+  const walk = (dir: Directory, prefix: string) => {
+    for (const entry of dir.list()) {
+      const path = `${prefix}/${entry.name}`;
+      if (entry instanceof Directory) walk(entry, path);
+      else out.push({ path, size: entry.size ?? 0 });
+    }
+  };
+  for (const name of BACKUP_FOLDERS) {
+    try {
+      const dir = new Directory(Paths.document, MEDIA_FOLDERS[name]);
+      if (dir.exists) walk(dir, MEDIA_FOLDERS[name]);
+    } catch (e) {
+      if (__DEV__) console.warn('[media] list failed', e);
+    }
+  }
+  return out;
+}
+
+/** Downloads a file to `relativePath` in the document folder (used by cloud restore). */
+export async function downloadMediaTo(url: string, relativePath: string) {
+  const dest = new File(Paths.document, relativePath);
+  if (dest.exists) return;
+  const parent = dest.parentDirectory;
+  if (!parent.exists) parent.create({ intermediates: true, idempotent: true });
+  await File.downloadFileAsync(url, dest);
+}
+
+export function mediaExists(relativePath: string) {
+  try {
+    return new File(Paths.document, relativePath).exists;
+  } catch {
+    return false;
+  }
+}

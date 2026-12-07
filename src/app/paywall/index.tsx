@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Sparkles, X } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { track } from '@/services/analytics';
 import { notePaywallShown } from '@/services/review';
 import { AnimatedGradient } from '@/components/backgrounds/AnimatedGradient';
 import { ComparisonTable } from '@/components/paywall/ComparisonTable';
@@ -23,9 +24,12 @@ const isReason = (r: unknown): r is PaywallReason => typeof r === 'string' && r 
 
 /** Screen 9 — Dedicated paywall, opened whenever a locked feature is tapped. */
 export default function Paywall() {
-  useEffect(() => notePaywallShown(), []);
   const params = useLocalSearchParams<{ reason?: string }>();
   const reason: PaywallReason = isReason(params.reason) ? params.reason : 'profile';
+  useEffect(() => {
+    notePaywallShown();
+    track('paywall_view', { reason });
+  }, [reason]);
   const copy = PAYWALL_COPY[reason];
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();

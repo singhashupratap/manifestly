@@ -19,6 +19,8 @@ import { openPrivacyPolicy, openTerms } from '@/services/links';
 import { useSubscriptionStore } from '@/store/useSubscriptionStore';
 import { useUserStore } from '@/store/useUserStore';
 import type { AuthUser } from '@/types';
+import { track } from '@/services/analytics';
+import { afterSignIn } from '@/services/cloudBackup';
 
 type Busy = 'apple' | 'google' | 'email' | 'verify' | null;
 type EmailPhase = 'closed' | 'email' | 'code';
@@ -56,14 +58,17 @@ export default function SignIn() {
     if (user) {
       store.setAuthenticated(user);
       if (!user.id.startsWith('demo-')) await useSubscriptionStore.getState().identify(user.id);
+      track('sign_in', { provider: user.provider });
     } else {
       store.continueAsGuest();
     }
+    if (!store.onboarding.completed) track('onboarding_complete', { account: user ? 'signed_in' : 'guest' });
     store.completeOnboarding();
     haptic.success();
     const { onboarding } = useUserStore.getState();
     if (router.canDismiss()) router.dismissAll();
     router.replace(onboarding.trialOfferSeen ? '/home' : '/paywall/trial');
+    if (user && !user.id.startsWith('demo-')) void afterSignIn(user.id);
   };
 
   const handle = async (kind: Busy, run: () => Promise<AuthResult>) => {

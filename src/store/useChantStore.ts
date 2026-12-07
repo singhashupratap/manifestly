@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { addDays, toDayKey } from '@/lib/dates';
 import { zustandStorage } from '@/lib/storage';
+import { track } from '@/services/analytics';
 
 export const CHANT_TARGETS = [10, 21, 51, 100, 108] as const;
 export const MAX_CHANT_TARGET = 100_000;
@@ -54,6 +55,7 @@ export const useChantStore = create<ChantState>()(
           roundsCompleted: reached ? roundsCompleted + 1 : roundsCompleted,
           bestRound: Math.max(bestRound, next),
         });
+        if (reached) track('chant_complete', { target });
         return reached;
       },
 

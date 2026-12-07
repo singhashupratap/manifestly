@@ -5,6 +5,7 @@ import { canAddRecording, canDownloadMeditation, canUseSleepTimer, canUseSoundsc
 import { zustandStorage } from '@/lib/storage';
 import type { GateResult, VoiceRecording } from '@/types';
 import { getTier } from './useSubscriptionStore';
+import { track } from '@/services/analytics';
 
 interface MixerSettings {
   soundscapeId: string;
@@ -46,7 +47,10 @@ export const useAudioLibraryStore = create<AudioLibraryState>()(
 
       addRecording: (recording) => {
         const gate = canAddRecording(getTier(), get().recordings.length);
-        if (gate.allowed) set((s) => ({ recordings: [recording, ...s.recordings] }));
+        if (gate.allowed) {
+          set((s) => ({ recordings: [recording, ...s.recordings] }));
+          track('recording_saved');
+        }
         return gate;
       },
 

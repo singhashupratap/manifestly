@@ -6,6 +6,7 @@ import { createId } from '@/lib/id';
 import { zustandStorage } from '@/lib/storage';
 import type { GateResult, VisionBoard, VisionItem } from '@/types';
 import { getTier } from './useSubscriptionStore';
+import { track } from '@/services/analytics';
 
 interface VisionState {
   boards: VisionBoard[];
@@ -85,6 +86,7 @@ export const useVisionStore = create<VisionState>()(
           set((s) => ({
             boards: s.boards.map((b) => (b.id === boardId ? { ...b, items: [...accepted, ...b.items] } : b)),
           }));
+          track('vision_item_added', { count: accepted.length });
         }
         return { ...lastGate, added: accepted.length, rejected: items.length - accepted.length };
       },

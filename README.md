@@ -67,9 +67,13 @@ Pro users can then download them for offline listening.
 ## Account deletion
 
 Deploy `supabase/functions/delete-account` (`supabase functions deploy delete-account`). Profile →
-Delete account calls it, then wipes local data, media files and scheduled notifications.
+Delete account calls it (it also removes the cloud backup and its files), then wipes local data,
+media files and scheduled notifications.
 
 ## Store setup (when going live)
+
+**Full step-by-step guide: [docs/PRODUCTION.md](docs/PRODUCTION.md)**: store accounts, in-app purchases,
+Supabase database, SQL analytics, customer cloud backup and database backups.
 
 RevenueCat: entitlement `pro`; offering `default` with `$rc_monthly` → `manifest_pro_monthly` and
 `$rc_annual` → `manifest_pro_yearly`, each with a 7-day free-trial intro offer. Theme packs are

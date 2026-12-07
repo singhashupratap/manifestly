@@ -27,18 +27,33 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceKey);
   const userId = userData.user.id;
 
-  // Remove the user's uploaded files (e.g. synced vision board photos / voice notes) if the bucket exists.
-  for (const bucket of ['vision-board', 'voice-recordings']) {
-    const { data: files } = await admin.storage.from(bucket).list(userId, { limit: 1000 });
-    if (files && files.length > 0) {
-      await admin.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
-    }
+  // Remove the user's cloud-backup files (photos, voice recordings). Database rows
+  // (profile, backup) go with `on delete cascade`; analytics events keep no user id.
+  const paths = await listAll(admin, 'user-media', userId);
+  for (let i = 0; i < paths.length; i += 100) {
+    await admin.storage.from('user-media').remove(paths.slice(i, i + 100));
   }
 
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return json({ error: error.message }, 500);
   return json({ ok: true }, 200);
 });
+
+/** Every file path under a folder, including sub-folders (storage lists one level at a time). */
+async function listAll(admin: ReturnType<typeof createClient>, bucket: string, prefix: string): Promise<string[]> {
+  const out: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 1000, offset });
+    if (error || !data || data.length === 0) break;
+    for (const item of data) {
+      const path = `${prefix}/${item.name}`;
+      if (item.id === null) out.push(...(await listAll(admin, bucket, path)));
+      else out.push(path);
+    }
+    if (data.length < 1000) break;
+  }
+  return out;
+}
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {

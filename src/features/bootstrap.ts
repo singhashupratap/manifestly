@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
+import { track } from '@/services/analytics';
+import { autoBackup, touchProfile } from '@/services/cloudBackup';
 import { noteAppOpened } from '@/services/review';
 import { auth } from '@/services/auth';
 import { getNotificationPermission, cancelTrialReminder, syncReminders } from '@/services/notifications';
@@ -28,6 +30,7 @@ export function useAppBootstrap(ready: boolean) {
     if (!ready) return;
     const cleanups: (() => void)[] = [];
     noteAppOpened();
+    track('app_open');
 
     const userId = useUserStore.getState().auth.user?.id ?? null;
     useSubscriptionStore
@@ -41,8 +44,11 @@ export function useAppBootstrap(ready: boolean) {
         .getCurrentUser()
         .then((user) => {
           const store = useUserStore.getState();
-          if (user) store.setAuthenticated(user);
-          else if (store.auth.status === 'authenticated') store.signOutLocal(); // Session expired or revoked.
+          if (user) {
+            store.setAuthenticated(user);
+            void touchProfile();
+            autoBackup();
+          } else if (store.auth.status === 'authenticated') store.signOutLocal(); // Session expired or revoked.
         })
         .catch(() => undefined);
     }
@@ -68,6 +74,8 @@ export function useAppBootstrap(ready: boolean) {
       .then(() => syncReminders())
       .catch(() => undefined);
     const appStateSub = AppState.addEventListener('change', (next) => {
+      // Leaving the app is the natural moment to save: a quiet backup if anything changed.
+      if (next === 'background' && auth.mode === 'supabase' && useUserStore.getState().auth.status === 'authenticated') autoBackup();
       if (next !== 'active') return;
       getNotificationPermission()
         .then(() => syncReminders())

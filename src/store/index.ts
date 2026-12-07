@@ -5,6 +5,7 @@ import { resetChantStore, useChantStore } from './useChantStore';
 import { resetJournalStore, useJournalStore } from './useJournalStore';
 import { resetPhotoThemeStore, usePhotoThemeStore } from './usePhotoThemeStore';
 import { resetProgressStore, useProgressStore } from './useProgressStore';
+import { resetBackupStore } from '@/services/cloudBackup';
 import { useReviewStore } from '@/services/review';
 import { useSubscriptionStore } from './useSubscriptionStore';
 import { resetUserStore, useUserStore } from './useUserStore';
@@ -61,5 +62,6 @@ export function resetAllStores() {
   resetAffirmationStore();
   resetChantStore();
   resetPhotoThemeStore();
+  resetBackupStore();
   useSubscriptionStore.getState().setDemoOverride(null);
 }
