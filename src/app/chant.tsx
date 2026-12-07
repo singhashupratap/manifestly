@@ -27,6 +27,7 @@ import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall, useGate } from '@/hooks/useGate';
 import { toDayKey } from '@/lib/dates';
 import { personalize, scriptSafeStyle } from '@/lib/text';
+import { maybeAskForReview } from '@/services/review';
 import { haptic } from '@/services/haptics';
 import { toAffirmation, useAffirmationStore } from '@/store/useAffirmationStore';
 import { CHANT_TARGETS, MAX_CHANT_TARGET, chantStreak, useChantStore } from '@/store/useChantStore';
@@ -293,7 +294,10 @@ export default function ChantScreen() {
           nextTarget={nextTarget}
           onAgain={again}
           onNext={nextTarget ? () => chooseTarget(nextTarget) : undefined}
-          onDone={() => router.back()}
+          onDone={() => {
+            router.back();
+            maybeAskForReview('chantTarget');
+          }}
           width={width}
           progress={anim}
         />

@@ -5,6 +5,7 @@ import { resetChantStore, useChantStore } from './useChantStore';
 import { resetJournalStore, useJournalStore } from './useJournalStore';
 import { resetPhotoThemeStore, usePhotoThemeStore } from './usePhotoThemeStore';
 import { resetProgressStore, useProgressStore } from './useProgressStore';
+import { useReviewStore } from '@/services/review';
 import { useSubscriptionStore } from './useSubscriptionStore';
 import { resetUserStore, useUserStore } from './useUserStore';
 import { resetVisionStore, useVisionStore } from './useVisionStore';
@@ -29,6 +30,7 @@ const persistedStores = [
   useAffirmationStore,
   useChantStore,
   usePhotoThemeStore,
+  useReviewStore,
 ] as const;
 
 const allHydrated = () => persistedStores.every((s) => s.persist.hasHydrated());

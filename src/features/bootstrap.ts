@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
+import { noteAppOpened } from '@/services/review';
 import { auth } from '@/services/auth';
 import { getNotificationPermission, cancelTrialReminder, syncReminders } from '@/services/notifications';
 import { purchases } from '@/services/purchases';
@@ -26,6 +27,7 @@ export function useAppBootstrap(ready: boolean) {
   useEffect(() => {
     if (!ready) return;
     const cleanups: (() => void)[] = [];
+    noteAppOpened();
 
     const userId = useUserStore.getState().auth.user?.id ?? null;
     useSubscriptionStore

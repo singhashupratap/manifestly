@@ -16,6 +16,7 @@ const env = {
   privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL,
   termsUrl: process.env.EXPO_PUBLIC_TERMS_URL,
   supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
+  appStoreId: process.env.EXPO_PUBLIC_APP_STORE_ID,
 };
 
 const clean = (v: string | undefined) => (v && v.trim().length > 0 ? v.trim() : null);
@@ -40,6 +41,8 @@ export const config = {
   privacyUrl: clean(env.privacyUrl) ?? 'https://example.com/privacy',
   termsUrl: clean(env.termsUrl) ?? 'https://example.com/terms',
   supportEmail: clean(env.supportEmail) ?? 'support@example.com',
+  /** Numeric App Store id (from App Store Connect), for the "Rate <app name>" link. */
+  appStoreId: clean(env.appStoreId),
   /** Purchases use the mock service (instant, local) instead of RevenueCat. */
   useMockPurchases: forceDemo || isExpoGo || revenueCatKey === null || Platform.OS === 'web',
   /** Auth uses the mock service (local account, OTP `123456`) instead of Supabase. */

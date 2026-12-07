@@ -5,6 +5,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ErrorScreen } from '@/components/ErrorScreen';
 import { fontAssets } from '@/constants/theme';
 import { useAppBootstrap } from '@/features/bootstrap';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -14,6 +15,9 @@ import { useStoresHydrated } from '@/store';
 configureNotifications();
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 SplashScreen.setOptions({ duration: 400, fade: true });
+
+/** Friendly recovery screen for any crash below the root (instead of a blank app). */
+export const ErrorBoundary = ErrorScreen;
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
