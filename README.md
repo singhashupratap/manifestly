@@ -1,4 +1,4 @@
-# Manifest — See it. Say it. Feel it.
+# Manifestly — See it. Say it. Feel it.
 
 Cross-platform (iOS + Android) manifestation, affirmation and meditation app.
 Expo SDK 58 · React Native 0.88 · Expo Router · TypeScript · Zustand · RevenueCat · Supabase.
@@ -112,6 +112,13 @@ Free users get a real taste of Pro instead of hard walls:
 - **Streaks:** one rest day a week keeps a streak alive if a day is missed; milestones (3, 7, 14, 21, 30…) are celebrated.
 - **Ratings:** the native review prompt appears only at happy moments, for active users, at most 3 times a year (see `docs/PRODUCT_REVIEW.md`).
 - **Chant counter:** preset targets (10, 21, 51, 100, 108) are free; custom targets are Pro.
+
+## App icon & brand
+
+The lotus logo is drawn once as vector paths and every size is generated from it:
+`node scripts/generate-icons.mjs` (needs Playwright's Chromium) writes `assets/icon.png`,
+the Android adaptive / monochrome icons, the splash image and the favicon, plus the master
+SVGs in `assets/brand/`. The in-app `Logo` component uses the same paths.
 
 ## Country pricing
 

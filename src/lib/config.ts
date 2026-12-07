@@ -32,7 +32,7 @@ const revenueCatKey = Platform.select({
 const forceDemo = clean(env.demoMode)?.toLowerCase() === 'true';
 
 export const config = {
-  appName: 'Manifest',
+  appName: 'Manifestly',
   tagline: 'See it. Say it. Feel it.',
   revenueCatApiKey: revenueCatKey,
   supabaseUrl: clean(env.supabaseUrl),
