@@ -18,7 +18,9 @@ import {
   ShieldCheck,
   Trash2,
   Vibrate,
+  MessageCircleHeart,
   Sparkles,
+  Star,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
@@ -39,7 +41,8 @@ import { firstNameOf } from '@/lib/text';
 import { stop as stopAudio } from '@/services/audioEngine';
 import { auth } from '@/services/auth';
 import { haptic } from '@/services/haptics';
-import { emailSupport, openPrivacyPolicy, openTerms } from '@/services/links';
+import { emailSupport, openPrivacyPolicy, openTerms, sendFeedback } from '@/services/links';
+import { openStoreReviewPage } from '@/services/review';
 import { deleteAllMedia, deleteMedia, persistFile } from '@/services/mediaFiles';
 import { cancelAllNotifications } from '@/services/notifications';
 import { isDemoToggleAvailable, resetAllStores, useSubscriptionStore, useUserStore, type Appearance, type AudioQuality } from '@/store';
@@ -245,6 +248,8 @@ export default function ProfileScreen() {
         </SettingsGroup>
 
         <SettingsGroup title="Support & legal">
+          <SettingsRow icon={<Star size={18} color={colors.gold} fill={colors.gold} />} label="Rate Manifest" value="It really helps" onPress={() => void openStoreReviewPage()} />
+          <SettingsRow icon={<MessageCircleHeart size={18} color={colors.primary} />} label="Send feedback or an idea" onPress={sendFeedback} />
           <SettingsRow icon={<Mail size={18} color={colors.primary} />} label="Contact support" onPress={emailSupport} />
           <SettingsRow icon={<ShieldCheck size={18} color={colors.primary} />} label="Privacy Policy" onPress={openPrivacyPolicy} />
           <SettingsRow icon={<FileText size={18} color={colors.primary} />} label="Terms of Use" onPress={openTerms} />

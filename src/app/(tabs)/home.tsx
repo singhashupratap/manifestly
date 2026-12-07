@@ -12,6 +12,7 @@ import { LanguageSheet } from '@/components/home/LanguageSheet';
 import { GratitudeSheet } from '@/components/home/GratitudeSheet';
 import { RitualCard } from '@/components/home/RitualCard';
 import { StreakBadge } from '@/components/home/StreakBadge';
+import { StreakSheet } from '@/components/home/StreakSheet';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
 import { AppText } from '@/components/ui';
 import { TAB_ROUTES } from '@/constants/routes';
@@ -27,6 +28,7 @@ import { openPaywall, useGate } from '@/hooks/useGate';
 import { useShareAffirmation } from '@/hooks/useShareAffirmation';
 import { greetingFor, toDayKey } from '@/lib/dates';
 import { personalize } from '@/lib/text';
+import { maybeAskForReview } from '@/services/review';
 import { haptic } from '@/services/haptics';
 import { toAffirmation, useAffirmationStore } from '@/store/useAffirmationStore';
 import { selectDisplayStreak, selectTodayRitual, useProgressStore } from '@/store/useProgressStore';
@@ -57,6 +59,8 @@ export default function Home() {
   const ritual = useProgressStore(useShallow(selectTodayRitual));
   const streak = useProgressStore(selectDisplayStreak);
   const favorites = useProgressStore((s) => s.favorites);
+  const streakNotice = useProgressStore((s) => s.streakNotice);
+  const [streakOpen, setStreakOpen] = useState(false);
 
   // Restore a single chosen category across launches; anything else is the goal-based mix.
   const [choice, setChoice] = useState<FeedChoice>(() => {
@@ -123,6 +127,9 @@ export default function Home() {
       if (shouldShowMilestoneUpsell(tier, user.onboarding.lastUpsellAt)) {
         user.markUpsellShown();
         setTimeout(() => openPaywall('milestone'), 1200);
+      } else if (!useProgressStore.getState().streakNotice) {
+        // A happy moment with nothing else on screen: a good time to ask for a rating.
+        maybeAskForReview('ritualComplete');
       }
     },
     [tier],
@@ -192,7 +199,7 @@ export default function Home() {
             {greeting}
           </AppText>
         </View>
-        <StreakBadge days={streak} />
+        <StreakBadge days={streak} onPress={() => setStreakOpen(true)} />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(80).duration(400)}>
@@ -238,6 +245,16 @@ export default function Home() {
         favoritesCount={favorites.length}
         customCount={custom.length}
         onChoose={onChoose}
+      />
+      <StreakSheet
+        visible={streakOpen || streakNotice !== null}
+        mode={streakOpen ? 'details' : streakNotice?.kind ?? 'details'}
+        onClose={() => {
+          const notice = useProgressStore.getState().streakNotice;
+          setStreakOpen(false);
+          useProgressStore.getState().clearStreakNotice();
+          if (notice?.kind === 'milestone') maybeAskForReview('streakMilestone');
+        }}
       />
       <GratitudeSheet
         visible={gratitudeOpen}

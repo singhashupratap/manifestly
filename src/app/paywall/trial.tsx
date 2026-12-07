@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Sparkles, X } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { notePaywallShown } from '@/services/review';
 import { AnimatedGradient } from '@/components/backgrounds/AnimatedGradient';
 import { subscriptionDisclosure } from '@/components/paywall/disclosure';
 import { LegalFooter } from '@/components/paywall/LegalFooter';
@@ -28,6 +29,7 @@ const HIGHLIGHTS = [
 
 /** Screen 4 — Soft onboarding paywall (7-day free trial offer). */
 export default function TrialPaywall() {
+  useEffect(() => notePaywallShown(), []);
   const insets = useSafeAreaInsets();
   const { colors, scheme } = useAppTheme();
   const { isPro } = useEntitlement();
