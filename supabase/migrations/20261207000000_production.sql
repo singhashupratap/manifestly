@@ -269,3 +269,15 @@ where environment = 'PRODUCTION'
   and (expires_at is null or expires_at > now())
 group by 1, 2, 3
 order by customers desc;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- 6. API access. New Supabase projects can be created with "Grant API access to new
+--    tables automatically" turned off, so grant exactly what the app needs here.
+--    Row-level security above still limits every customer to their own rows.
+-- ─────────────────────────────────────────────────────────────────────────────
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.user_backups to authenticated;
+grant insert on public.events to anon, authenticated;
+grant select on public.subscriptions to authenticated;
+grant all on public.profiles, public.user_backups, public.events, public.subscriptions, public.subscription_events to service_role;
