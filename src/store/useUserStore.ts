@@ -83,7 +83,11 @@ interface Preferences {
 
 interface UserState {
   /** `photoUri`: profile photo path relative to the document directory (`avatar/<id>.jpg`). */
-  profile: { firstName: string; goals: GoalId[]; photoUri?: string | null };
+  /**
+   * `wish`: the one wish written during onboarding (also saved as a custom affirmation,
+   * whose id is `wishAffirmationId`, so editing the wish updates that affirmation).
+   */
+  profile: { firstName: string; goals: GoalId[]; photoUri?: string | null; wish?: string; wishAffirmationId?: string | null };
   auth: { status: AuthStatus; user: AuthUser | null };
   /** `lastUpsellAt`: epoch ms of the last proactive (milestone) paywall, to keep upsells rare. */
   onboarding: { completed: boolean; trialOfferSeen: boolean; lastUpsellAt?: number };
@@ -94,6 +98,7 @@ interface UserState {
   setFirstName(name: string): void;
   setProfilePhoto(uri: string | null): void;
   setGoals(goals: GoalId[]): void;
+  setWish(wish: string, affirmationId: string | null): void;
   completeOnboarding(): void;
   markTrialOfferSeen(): void;
   markUpsellShown(): void;
@@ -161,6 +166,9 @@ export const useUserStore = create<UserState>()(
           profile: { ...s.profile, goals },
           preferences: { ...s.preferences, feedCategories: categoriesForGoals(goals) },
         })),
+
+      setWish: (wish, wishAffirmationId) =>
+        set((s) => ({ profile: { ...s.profile, wish: wish.trim().slice(0, 90), wishAffirmationId } })),
 
       completeOnboarding: () => set((s) => ({ onboarding: { ...s.onboarding, completed: true } })),
       markTrialOfferSeen: () => set((s) => ({ onboarding: { ...s.onboarding, trialOfferSeen: true } })),

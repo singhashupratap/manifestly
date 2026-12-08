@@ -10,7 +10,7 @@ import { AppText, IconButton } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
-export const ONBOARDING_STEPS = 4;
+export const ONBOARDING_STEPS = 5;
 
 export interface OnboardingShellProps {
   step: number;

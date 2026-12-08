@@ -51,7 +51,7 @@ export default function RemindersStep() {
 
   return (
     <OnboardingShell
-      step={3}
+      step={4}
       title="When should we remind you?"
       subtitle="A gentle affirmation at the right moment keeps your ritual alive. 11:11 is a favourite moment to make a wish."
       footer={

@@ -32,7 +32,7 @@ export default function GoalsStep() {
             disabled={selected.length === 0}
             onPress={() => {
               setGoals(selected);
-              router.push('/reminders');
+              router.push('/wish');
             }}
           />
         </>

@@ -8,25 +8,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { track } from '@/services/analytics';
 import { notePaywallShown } from '@/services/review';
 import { AnimatedGradient } from '@/components/backgrounds/AnimatedGradient';
-import { subscriptionDisclosure } from '@/components/paywall/disclosure';
+import { ComparisonTable } from '@/components/paywall/ComparisonTable';
+import { subscriptionDisclosure, trialReassurance } from '@/components/paywall/disclosure';
 import { LegalFooter } from '@/components/paywall/LegalFooter';
 import { PlanSelector } from '@/components/paywall/PlanSelector';
 import { TrialTimeline } from '@/components/paywall/TrialTimeline';
 import { AppText, Button, GlassCard, IconButton, PressableScale } from '@/components/ui';
 import { TRIAL_LENGTH_DAYS } from '@/constants/products';
-import { HIT_SLOP, spacing } from '@/constants/theme';
+import { HIT_SLOP, fontFamilies, radii, spacing } from '@/constants/theme';
+import { GOALS } from '@/data/goals';
+import { TRIAL_COMPARISON_ROWS } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { usePurchaseFlow } from '@/hooks/usePurchaseFlow';
 import { useUserStore } from '@/store/useUserStore';
 import type { BillingPlan } from '@/types';
 
-const HIGHLIGHTS = [
-  'All affirmation categories & premium themes',
-  'Unlimited own-voice recordings + frequency library',
-  '1-Tap Mind Movie from your vision board',
-  'Full guided meditation library, offline',
-];
+/** What Pro does with the user's own wish and goals — the personal reasons to start the trial. */
+function proPerks(hasWish: boolean, goalNames: string[]): { emoji: string; text: string }[] {
+  const goals = goalNames.length ? goalNames.join(', ') : 'every goal';
+  return [
+    hasWish
+      ? { emoji: '🌠', text: 'Pin your wish on a Wishes vision board' }
+      : { emoji: '🌠', text: 'A Wishes vision board for your car, home, land, love…' },
+    { emoji: '🎬', text: 'Watch it come alive in a 1-tap Mind Movie' },
+    { emoji: '🎙️', text: 'Hear it in your own voice with music, even as you sleep' },
+    { emoji: '♾️', text: `Unlimited affirmations for ${goals}` },
+    { emoji: '🧘', text: 'Every guided meditation and all 16 sounds, offline' },
+  ];
+}
 
 /** Screen 4 — Soft onboarding paywall (7-day free trial offer). */
 export default function TrialPaywall() {
@@ -40,6 +50,17 @@ export default function TrialPaywall() {
   const { plans, trialAvailable, isPurchasing, restoring, buyPlan, restore } = usePurchaseFlow();
   const [plan, setPlan] = useState<BillingPlan>('yearly');
   const selected = plans[plan];
+  const firstName = useUserStore((s) => s.profile.firstName);
+  const wish = useUserStore((s) => s.profile.wish?.trim() ?? '');
+  const goalIds = useUserStore((s) => s.profile.goals);
+  const goalNames = GOALS.filter((g) => goalIds.includes(g.id)).map((g) => g.title.split(' ')[0]);
+  const perks = proPerks(!!wish, goalNames);
+  const reassurance = trialReassurance(selected);
+  const headline = wish
+    ? `${firstName ? `${firstName}, your` : 'Your'} wish is ready to manifest`
+    : trialAvailable
+      ? `Unlock Your Full Manifestation Ritual — Free for ${TRIAL_LENGTH_DAYS} Days`
+      : 'Unlock Your Full Manifestation Ritual';
 
   // The offer is shown once; whatever the user does next, don't show it again on launch.
   useEffect(() => {
@@ -91,41 +112,71 @@ export default function TrialPaywall() {
             </AppText>
           </View>
           <AppText variant="title" align="center" accessibilityRole="header">
-            {trialAvailable
-              ? `Unlock Your Full Manifestation Ritual — Free for ${TRIAL_LENGTH_DAYS} Days`
-              : 'Unlock Your Full Manifestation Ritual'}
+            {headline}
           </AppText>
+          {wish ? (
+            <View style={[styles.wishCard, { backgroundColor: colors.goldSoft, borderColor: colors.gold }]}>
+              <AppText style={styles.wishText} align="center">
+                “{wish}”
+              </AppText>
+              <AppText variant="caption" tone="muted" align="center">
+                ✓ Saved as your first affirmation
+              </AppText>
+            </View>
+          ) : null}
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(120).duration(500)}>
           <GlassCard>
-            {trialAvailable ? (
-              <TrialTimeline />
-            ) : (
-              <View style={styles.highlights}>
-                {HIGHLIGHTS.map((h) => (
-                  <AppText key={h} variant="body">
-                    ✓ {h}
+            <View style={styles.highlights}>
+              <AppText variant="label" tone="primary">
+                {wish ? 'With Pro, live your wish every day' : 'With Pro you get'}
+              </AppText>
+              {perks.map((p) => (
+                <View key={p.text} style={styles.perk}>
+                  <AppText style={styles.perkEmoji}>{p.emoji}</AppText>
+                  <AppText variant="body" style={styles.flex}>
+                    {p.text}
                   </AppText>
-                ))}
-              </View>
-            )}
+                </View>
+              ))}
+            </View>
           </GlassCard>
         </Animated.View>
 
+        {trialAvailable ? (
+          <Animated.View entering={FadeInDown.delay(170).duration(500)}>
+            <GlassCard>
+              <TrialTimeline />
+            </GlassCard>
+          </Animated.View>
+        ) : null}
+
         <Animated.View entering={FadeInDown.delay(220).duration(500)}>
           <PlanSelector plans={plans} selected={plan} onSelect={setPlan} />
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(260).duration(500)} style={styles.compare}>
+          <AppText variant="label" tone="muted" align="center">
+            Free vs Pro
+          </AppText>
+          <ComparisonTable rows={TRIAL_COMPARISON_ROWS} />
         </Animated.View>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <Button
-          title={selected.hasFreeTrial ? `Start ${TRIAL_LENGTH_DAYS}-Day Free Trial` : 'Subscribe Now'}
+          title={selected.hasFreeTrial ? `Start My ${TRIAL_LENGTH_DAYS}-Day Free Trial` : 'Subscribe Now'}
           onPress={start}
           loading={isPurchasing}
           disabled={restoring}
           testID="start-trial"
         />
+        {reassurance ? (
+          <AppText variant="caption" color={colors.success} align="center" style={styles.reassure}>
+            {reassurance}
+          </AppText>
+        ) : null}
         <AppText variant="caption" tone="subtle" align="center" style={styles.disclosure}>
           {subscriptionDisclosure(selected)}
         </AppText>
@@ -156,6 +207,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   highlights: { gap: spacing.sm },
+  perk: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  perkEmoji: { fontSize: 18, lineHeight: 24, width: 26 },
+  flex: { flex: 1 },
+  wishCard: { alignSelf: 'stretch', padding: spacing.md, borderRadius: radii.xl, borderWidth: 1, gap: 4 },
+  wishText: { fontFamily: fontFamilies.serifItalic, fontSize: 21, lineHeight: 29 },
+  compare: { gap: spacing.sm },
+  reassure: { fontFamily: fontFamilies.sansSemiBold },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.sm },
   disclosure: { fontSize: 11, lineHeight: 15 },
 });
