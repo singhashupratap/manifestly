@@ -20,6 +20,7 @@ The 7-day free trial unlocks everything Pro has.
 | Music & sound library | 2 sounds (20s previews of the rest) | All 16 tracks |
 | Sleep timer (loop your voice) | — | ✓ |
 | Guided meditations | 3 starters + 60s previews | All 12, pick the music |
+| Loop a meditation | — | ✓ (perfect for sleep) |
 | Offline downloads | — | ✓ |
 | Vision boards | 1 board, 2 photos | Unlimited boards and photos |
 | Wishes 🌠 vision category (car, land, a special person…) | — | ✓ |

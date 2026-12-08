@@ -3,17 +3,19 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Slider from '@react-native-community/slider';
-import { ChevronDown, CircleCheck, Crown, Download, Lock, Music2, Pause, Play, RotateCcw, RotateCw } from 'lucide-react-native';
+import { ChevronDown, CircleCheck, Crown, Download, Lock, Music2, Pause, Play, Repeat, RotateCcw, RotateCw } from 'lucide-react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { MEDITATION_CATEGORIES, getMeditation } from '@/data/meditations';
 import { SOUNDSCAPES, getSoundscape } from '@/data/soundscapes';
-import { canChangeMeditationMusic, canDownloadMeditation, meditationPreviewSeconds } from '@/features/gating';
+import { canChangeMeditationMusic, canDownloadMeditation, canLoopMeditation, hasPro, meditationPreviewSeconds } from '@/features/gating';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall, useGate } from '@/hooks/useGate';
 import { formatDuration } from '@/lib/dates';
+import { personalize } from '@/lib/text';
+import { useUserStore } from '@/store/useUserStore';
 import * as engine from '@/services/audioEngine';
 import { haptic } from '@/services/haptics';
 import { deleteMedia, downloadMeditation, meditationVoiceUrl } from '@/services/mediaFiles';
@@ -36,6 +38,8 @@ export default function PlayerScreen() {
   const cueMode = usePlaybackStore((s) => s.cueMode);
   const playingBed = usePlaybackStore((s) => (s.meditationId === meditation?.id ? s.bedId : null));
   const previewEnded = usePlaybackStore((s) => s.previewEndedId !== null && s.previewEndedId === meditation?.id);
+  const looping = usePlaybackStore((s) => s.meditationId === meditation?.id && s.loop);
+  const firstName = useUserStore((s) => s.profile.firstName);
   const downloadedPath = useAudioLibraryStore((s) => (meditation ? s.downloads[meditation.id] ?? null : null));
 
   const [scrub, setScrub] = useState<number | null>(null);
@@ -221,7 +225,7 @@ export default function PlayerScreen() {
             cue ? (
               <Animated.View key={cue.at} entering={FadeIn.duration(900)} exiting={FadeOut.duration(400)} style={styles.cueInner}>
                 <AppText variant="affirmationSerif" color={fg} align="center">
-                  {cue.text}
+                  {personalize(cue.text, firstName)}
                 </AppText>
               </Animated.View>
             ) : null
@@ -230,19 +234,39 @@ export default function PlayerScreen() {
       </View>
 
       <View style={styles.musicWrap}>
-        <PressableScale
-          onPress={() => setShowMusic((v) => !v)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showMusic }}
-          accessibilityLabel={`Music: ${bedId ? getSoundscape(bedId).title : ''}. Change music`}
-          style={[styles.musicPill, { backgroundColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.5)' }]}
-        >
-          <Music2 size={16} color={fg} />
-          <AppText variant="label" color={fg}>
-            {bedId ? getSoundscape(bedId).title : 'Music'}
-          </AppText>
-          {previewSec !== null || !canChangeMeditationMusic(tier).allowed ? <Crown size={14} color={fg} /> : null}
-        </PressableScale>
+        <View style={styles.pillRow}>
+          <PressableScale
+            onPress={() => setShowMusic((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showMusic }}
+            accessibilityLabel={`Music: ${bedId ? getSoundscape(bedId).title : ''}. Change music`}
+            style={[styles.musicPill, { backgroundColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.5)' }]}
+          >
+            <Music2 size={16} color={fg} />
+            <AppText variant="label" color={fg}>
+              {bedId ? getSoundscape(bedId).title : 'Music'}
+            </AppText>
+            {previewSec !== null || !canChangeMeditationMusic(tier).allowed ? <Crown size={14} color={fg} /> : null}
+          </PressableScale>
+          <PressableScale
+            onPress={() => {
+              if (!guard(canLoopMeditation(tier))) return;
+              if (!isThis || previewSec !== null) return;
+              haptic.selection();
+              engine.setMeditationLoop(!looping);
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: looping }}
+            accessibilityLabel={`Loop this session: ${looping ? 'on' : 'off'}`}
+            style={[styles.musicPill, { backgroundColor: looping ? fg : dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.5)' }]}
+          >
+            <Repeat size={16} color={looping ? (dark ? '#241A2C' : '#FFFFFF') : fg} />
+            <AppText variant="label" color={looping ? (dark ? '#241A2C' : '#FFFFFF') : fg}>
+              {looping ? 'Loop on' : 'Loop'}
+            </AppText>
+            {hasPro(tier) ? null : <Crown size={14} color={fg} />}
+          </PressableScale>
+        </View>
         {showMusic ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.musicList} style={styles.musicScroll}>
             {SOUNDSCAPES.map((sc) => {
@@ -348,6 +372,7 @@ const styles = StyleSheet.create({
   cueInner: { alignItems: 'center', gap: spacing.md },
   controls: { gap: spacing.sm },
   previewPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: 999 },
+  pillRow: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
   musicWrap: { alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   musicPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: 999 },
   musicScroll: { alignSelf: 'stretch', marginHorizontal: -spacing.lg },

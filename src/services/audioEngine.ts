@@ -268,7 +268,11 @@ export async function playVoiceSession(recordings: VoiceRecording[], options: { 
  * `previewSec` limits a free user to the opening of a Pro session (then `previewEndedId` is set).
  * `bedId` overrides the meditation's default music.
  */
-export async function playMeditation(meditation: Meditation, downloadedPath: string | null, options: { previewSec?: number | null; bedId?: string | null } = {}) {
+export async function playMeditation(
+  meditation: Meditation,
+  downloadedPath: string | null,
+  options: { previewSec?: number | null; bedId?: string | null; loop?: boolean } = {},
+) {
   await configureAudioSession('playback');
   const { voice: v } = ensurePlayers();
   const previewLimit = options.previewSec ?? null;
@@ -282,7 +286,7 @@ export async function playMeditation(meditation: Meditation, downloadedPath: str
       subtitle: getSoundscape(bedId).title,
       duration: meditation.durationSec,
       cueMode: !hasVoice,
-      loop: false,
+      loop: !!options.loop && !previewLimit,
       meditationId: meditation.id,
       previewLimit,
       bedId,
@@ -318,10 +322,24 @@ function endPreview() {
 
 function finishMeditation() {
   if (session?.kind !== 'meditation') return;
+  const { meditation } = session;
   useProgressStore.getState().recordSessionCompleted();
   useProgressStore.getState().completeRitualStep('audio');
-  stop();
+  const { loop, bedId } = get();
   playChime();
+  if (loop) {
+    // Loop (Pro): start the same session again with the same music.
+    const downloaded = useAudioLibraryStore.getState().downloads[meditation.id] ?? null;
+    void playMeditation(meditation, downloaded, { bedId, loop: true });
+    return;
+  }
+  stop();
+}
+
+/** Turns looping of the current meditation on or off (Pro; the caller gates it). */
+export function setMeditationLoop(on: boolean) {
+  if (session?.kind !== 'meditation' || session.previewLimit !== null) return;
+  set({ loop: on });
 }
 
 export function playChime() {
