@@ -276,11 +276,19 @@ function periodEnd(startedAt: string, plan: BillingPlan, now: number): string {
   return end.toISOString();
 }
 
+/** A store build without RevenueCat keys must never hand out Pro for free. */
+const STORE_NOT_READY: PurchaseOutcome = {
+  status: 'error',
+  message: 'Purchases are not available right now. Please try again later.',
+};
+
 class MockPurchasesService implements PurchasesService {
   readonly mode = 'mock' as const;
   private listeners = new Set<(s: EntitlementSnapshot) => void>();
 
   private async load(): Promise<MockLedger> {
+    // A store build ignores anything "bought" in a demo build installed earlier on this phone.
+    if (config.storeBuild) return { ...EMPTY_LEDGER };
     const raw = await AsyncStorage.getItem(LEDGER_KEY);
     if (!raw) return { ...EMPTY_LEDGER };
     try {
@@ -328,6 +336,7 @@ class MockPurchasesService implements PurchasesService {
   }
 
   async purchasePlan(plan: BillingPlan): Promise<PurchaseOutcome> {
+    if (config.storeBuild) return STORE_NOT_READY;
     await delay(700);
     const ledger = await this.load();
     const now = new Date();
@@ -343,6 +352,7 @@ class MockPurchasesService implements PurchasesService {
   }
 
   async purchaseThemePack(packId: ThemePackId): Promise<PurchaseOutcome> {
+    if (config.storeBuild) return STORE_NOT_READY;
     await delay(600);
     const ledger = await this.load();
     if (!ledger.packs.includes(packId)) ledger.packs.push(packId);
@@ -350,6 +360,7 @@ class MockPurchasesService implements PurchasesService {
   }
 
   async restore(): Promise<PurchaseOutcome> {
+    if (config.storeBuild) return STORE_NOT_READY;
     await delay(500);
     return { status: 'success', snapshot: await this.refresh() };
   }

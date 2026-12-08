@@ -31,6 +31,8 @@ const revenueCatKey = Platform.select({
 });
 
 const forceDemo = clean(env.demoMode)?.toLowerCase() === 'true';
+/** Built with the `production` EAS profile (EXPO_PUBLIC_DEMO_MODE=false), i.e. a store build. */
+const storeBuild = clean(env.demoMode)?.toLowerCase() === 'false' && !__DEV__;
 
 export const config = {
   appName: 'Manifestly',
@@ -39,9 +41,9 @@ export const config = {
   supabaseUrl: clean(env.supabaseUrl),
   supabaseAnonKey: clean(env.supabaseAnonKey),
   meditationAudioBaseUrl: clean(env.meditationAudioBaseUrl),
-  privacyUrl: clean(env.privacyUrl) ?? 'https://example.com/privacy',
-  termsUrl: clean(env.termsUrl) ?? 'https://example.com/terms',
-  supportEmail: clean(env.supportEmail) ?? 'support@example.com',
+  privacyUrl: clean(env.privacyUrl) ?? 'https://singhashupratap.github.io/manifestly-legal/privacy/',
+  termsUrl: clean(env.termsUrl) ?? 'https://singhashupratap.github.io/manifestly-legal/terms/',
+  supportEmail: clean(env.supportEmail) ?? 'care.manifestly@gmail.com',
   /** Numeric App Store id (from App Store Connect), for the "Rate <app name>" link. */
   appStoreId: clean(env.appStoreId),
   /**
@@ -49,6 +51,11 @@ export const config = {
    * needs an Apple Developer account (Services ID + key configured in Supabase).
    */
   appleSignInOnAndroid: clean(env.appleSignInAndroid)?.toLowerCase() === 'true',
+  /**
+   * A store (production) build. It never sells through the demo store or shows developer
+   * tools, even if a key is missing; purchases then fail politely instead of unlocking Pro for free.
+   */
+  storeBuild,
   /** Purchases use the mock service (instant, local) instead of RevenueCat. */
   useMockPurchases: forceDemo || isExpoGo || revenueCatKey === null || Platform.OS === 'web',
   /** Auth uses the mock service (local account, OTP `123456`) instead of Supabase. */
