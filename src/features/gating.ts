@@ -38,8 +38,8 @@ export const FREE_LIMITS = {
   journalHistoryDays: 7,
   /** Longest chant round on Free (a full 108 mala is Pro). */
   maxChantCount: 10,
-  /** Free plays a recording once; repeat counts are Pro. */
-  maxRecordingRepeat: 1,
+  /** Free can repeat a recording up to 10 times in a row; more is Pro. */
+  maxRecordingRepeat: 10,
 } as const;
 
 const ALLOWED: GateResult = { allowed: true };
@@ -104,7 +104,7 @@ export function canUseChantTarget(tier: PlanTier, target: number): GateResult {
   return { allowed: false, reason: 'chantLimit' };
 }
 
-/** `times`: plays of one recording in a row (0 = endless). */
+/** `times`: plays of one recording in a row (0 = endless, a Pro loop). */
 export function canRepeatRecording(tier: PlanTier, times: number): GateResult {
   if (hasPro(tier) || (times >= 1 && times <= FREE_LIMITS.maxRecordingRepeat)) return ALLOWED;
   return { allowed: false, reason: 'voiceRepeat' };
@@ -216,7 +216,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
   { label: 'Your own photos as backgrounds', free: '—', pro: '✓' },
   { label: 'Own-voice recordings', free: 'Up to 3', pro: 'Unlimited' },
-  { label: 'Repeat a recording', free: 'Plays once', pro: '3× · 11× · 21× · 108× · ∞' },
+  { label: 'Repeat a recording', free: 'Up to 10×', pro: '11× · 21× · 108× · any number' },
   { label: 'Music & sound library', free: '2 sounds', pro: 'All 16' },
   { label: 'Sleep timer', free: '—', pro: '✓' },
   { label: 'Guided meditations', free: '3 + 60s previews', pro: 'All 12 · pick music' },
@@ -256,7 +256,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
   customAffirmationLimit: { title: 'Write Every Affirmation You Need', subtitle: 'Free includes 1 personal affirmation. Pro lets you add unlimited.' },
   chantLimit: { title: 'Complete Your Full Mala', subtitle: 'Free rounds stop at 10. Chant 21, 51, 108 or any number with Pro.' },
-  voiceRepeat: { title: 'Hear It Again and Again', subtitle: 'Repeat your own voice 3, 11, 21 or 108 times, or on an endless loop as you fall asleep.' },
+  voiceRepeat: { title: 'Hear It Again and Again', subtitle: 'Free repeats up to 10 times. Repeat your own voice 11, 21, 108 or any number of times with Pro.' },
   chantCustomTarget: { title: 'Set Any Chant Target', subtitle: 'Choose your own number — 11, 1,008 or anything in between.' },
   milestone: { title: 'You Completed Your Ritual!', subtitle: 'Lock in the habit with every meditation, sound and affirmation category.' },
 };
