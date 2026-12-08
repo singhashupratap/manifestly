@@ -26,6 +26,7 @@ interface AudioLibraryState {
 
   addRecording(recording: VoiceRecording): GateResult;
   renameRecording(id: string, title: string): void;
+  setRecordingRepeat(id: string, repeat: number): void;
   /** Removes the entry and returns it so the caller can delete the file. */
   removeRecording(id: string): VoiceRecording | null;
   setSoundscape(soundscapeId: string): GateResult;
@@ -57,6 +58,9 @@ export const useAudioLibraryStore = create<AudioLibraryState>()(
         }
         return gate;
       },
+
+      setRecordingRepeat: (id, repeat) =>
+        set((s) => ({ recordings: s.recordings.map((r) => (r.id === id ? { ...r, repeat: Math.max(0, Math.round(repeat)) } : r)) })),
 
       renameRecording: (id, title) =>
         set((s) => ({

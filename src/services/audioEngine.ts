@@ -30,7 +30,7 @@ export const MEDITATION_PREVIEW_SECONDS = 60;
 export const SOUND_PREVIEW_SECONDS = 20;
 
 type Session =
-  | { kind: 'voice'; recordings: VoiceRecording[]; index: number; loop: boolean }
+  | { kind: 'voice'; recordings: VoiceRecording[]; index: number; loop: boolean; repeat: number }
   | { kind: 'meditation'; meditation: Meditation; voice: boolean; clock: number; startedAt: number; previewLimit: number | null };
 
 let voice: AudioPlayer | null = null;
@@ -196,7 +196,9 @@ function playRecordingAt(index: number) {
   voice.loop = false;
   applyVolumes();
   voice.play();
-  set({ recordingId: rec.id, subtitle: rec.title, position: 0 });
+  const subtitle =
+    session.repeat > 1 ? `${rec.title} · ${index + 1} of ${session.repeat}` : session.loop && session.repeat === 0 ? `${rec.title} · on repeat` : rec.title;
+  set({ recordingId: rec.id, subtitle, position: 0 });
 }
 
 function beginSession(
@@ -235,15 +237,18 @@ function beginSession(
  * Plays recordings in order over the selected soundscape. With `loop`, cycles forever
  * (Sleep Loop Mode). With no recordings, plays the soundscape alone.
  */
-export async function playVoiceSession(recordings: VoiceRecording[], options: { loop: boolean; title?: string }) {
+export async function playVoiceSession(recordings: VoiceRecording[], options: { loop: boolean; title?: string; repeat?: number }) {
+  // `repeat` plays one recording several times in a row (0 = endless, handled by `loop`).
+  const repeat = recordings.length === 1 && options.repeat && options.repeat > 1 ? Math.min(options.repeat, 1000) : 1;
+  if (repeat > 1) recordings = Array.from({ length: repeat }, () => recordings[0]);
   await configureAudioSession('playback');
   ensurePlayers();
   const soundscapeId = useAudioLibraryStore.getState().mixer.soundscapeId;
   const bed = getSoundscape(soundscapeId);
   beginSession(
-    { kind: 'voice', recordings, index: 0, loop: options.loop },
+    { kind: 'voice', recordings, index: 0, loop: options.loop, repeat: options.loop && options.repeat === 0 ? 0 : repeat },
     {
-      title: options.title ?? (recordings.length > 1 ? 'My Affirmations' : recordings[0]?.title ?? bed.title),
+      title: options.title ?? (recordings.length > 1 && repeat === 1 ? 'My Affirmations' : recordings[0]?.title ?? bed.title),
       subtitle: recordings[0]?.title ?? bed.title,
       duration: null,
       cueMode: false,

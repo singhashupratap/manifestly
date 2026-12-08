@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { MoreHorizontal, Pause, Play } from 'lucide-react-native';
+import { Crown, MoreHorizontal, Pause, Play, Repeat } from 'lucide-react-native';
 import { AppText, IconButton, PressableScale } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -12,9 +12,14 @@ export interface RecordingRowProps {
   playing: boolean;
   onTogglePlay: () => void;
   onMore: () => void;
+  onRepeat: () => void;
+  /** Shows a crown on the repeat button (free plan). */
+  repeatLocked: boolean;
 }
 
-export function RecordingRow({ recording, active, playing, onTogglePlay, onMore }: RecordingRowProps) {
+export const repeatLabel = (n: number | undefined) => (n === 0 ? '∞' : `${n ?? 1}×`);
+
+export function RecordingRow({ recording, active, playing, onTogglePlay, onMore, onRepeat, repeatLocked }: RecordingRowProps) {
   const { colors } = useAppTheme();
   const date = new Date(recording.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return (
@@ -36,6 +41,19 @@ export function RecordingRow({ recording, active, playing, onTogglePlay, onMore 
           {recording.script ? ` · “${recording.script}”` : ''}
         </AppText>
       </View>
+      <PressableScale
+        onPress={onRepeat}
+        hapticStyle="selection"
+        accessibilityRole="button"
+        accessibilityLabel={`Repeat ${recording.title}: ${recording.repeat === 0 ? 'endless' : `${recording.repeat ?? 1} times`}. Change`}
+        style={[styles.repeat, { borderColor: (recording.repeat ?? 1) !== 1 ? colors.primary : colors.border, backgroundColor: colors.surface }]}
+      >
+        <Repeat size={14} color={(recording.repeat ?? 1) !== 1 ? colors.primary : colors.textMuted} />
+        <AppText variant="label" color={(recording.repeat ?? 1) !== 1 ? colors.primary : colors.textMuted}>
+          {repeatLabel(recording.repeat)}
+        </AppText>
+        {repeatLocked ? <Crown size={11} color={colors.gold} /> : null}
+      </PressableScale>
       <IconButton icon={<MoreHorizontal size={20} color={colors.textMuted} />} onPress={onMore} accessibilityLabel={`Options for ${recording.title}`} variant="plain" size={40} />
     </View>
   );
@@ -53,4 +71,5 @@ const styles = StyleSheet.create({
   },
   play: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1, gap: 2 },
+  repeat: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 6, borderRadius: radii.pill, borderWidth: 1 },
 });

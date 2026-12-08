@@ -11,11 +11,12 @@ The 7-day free trial unlocks everything Pro has.
 | Affirmation categories | 1 (Everyday) | All 8 (Wealth, Career, Love, Health, Confidence…) |
 | Your own affirmations | 1 (your onboarding wish uses it) | Unlimited |
 | Affirmation languages | ✓ | ✓ |
-| Chant counter | 10 · 21 · 51 · 100 · 108 | + any custom target |
+| Chant counter | Up to 10 per round (then "Chant a full 108 with Pro") | 21 · 51 · 100 · 108 · any number |
 | Daily reminders | 1 per day | Unlimited, custom schedule |
 | Background themes | 5 free | All premium + motion themes |
 | Your own photo as background | — | ✓ |
 | Own-voice recordings | Up to 3 | Unlimited |
+| Repeat a recording | Plays once | 3× · 9× · 11× · 21× · 33× · 108× · endless |
 | Music & sound library | 2 sounds (20s previews of the rest) | All 16 tracks |
 | Sleep timer (loop your voice) | — | ✓ |
 | Guided meditations | 3 starters + 60s previews | All 12, pick the music |
