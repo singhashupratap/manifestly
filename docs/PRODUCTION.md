@@ -33,6 +33,30 @@ charges the card, UPI, wallet balance or carrier billing saved in their Apple ID
 
 ---
 
+## Testing vs production builds
+
+Every build says what it is: Profile → bottom line shows e.g. `Manifestly 1.0.0 · Demo build`.
+Only the store build shows no label.
+
+| Build | Command | Login | Purchases | Who it is for |
+| --- | --- | --- | --- | --- |
+| Development | `npx expo run:android` | demo (`123456`) unless `.env` has Supabase keys | demo store | you, while coding |
+| Demo APK (`preview`) | `npx eas-cli build -p android --profile preview` | always demo, code `123456` | demo store, free | friends on WhatsApp |
+| Staging APK (`staging`) | `npx eas-cli build -p android --profile staging` | **real email code** | real Play billing (license testers) | you, before release |
+| Production (`production`) | `npx eas-cli build -p android --profile production` | **real email code** | real Play billing | Play Store |
+
+Rules built into the app:
+- Staging and production never accept `123456` and never unlock Pro for free. If keys are
+  missing, sign-in and purchases say "not available" and Guest still works; the EAS build log
+  warns which keys are missing.
+- Keys live in EAS, not in the code: expo.dev → project → **Environment variables**. Put the
+  Supabase and RevenueCat keys in the **preview** environment (used by staging) and the
+  **production** environment. Optionally use a second Supabase project for staging so test
+  accounts never mix with real customers.
+- Play test purchases need the app on a Play testing track once and your Gmail added under
+  Play Console → Settings → **License testing**.
+
+
 ## 1. Store accounts
 
 1. **Apple Developer Program**: <https://developer.apple.com/programs/enroll/> ($99/year).
@@ -71,15 +95,40 @@ It can never change once the app is in a store; `name` (shown under the icon) ca
    Every table has row-level security: a customer can only ever read or change their own rows, and
    nobody can read `events` through the app.
 3. **Sign-in providers** (Authentication → Sign In / Providers):
-   - **Email:** on by default. The app signs in with a 6-digit code, so in Authentication → Emails →
-     *Magic Link* template make sure it contains `{{ .Token }}`. For launch, set up custom SMTP
-     (Authentication → Emails → SMTP, e.g. Resend or Amazon SES). The built-in mailer only sends a
-     few emails per hour.
+   - **Email (6-digit code):** on by default. See **"Email login codes"** just below.
    - **Apple:** follow <https://supabase.com/docs/guides/auth/social-login/auth-apple>.
      - Add your bundle id as a Client ID (native sign-in on iPhone).
      - Add a Services ID plus key for the web flow on Android.
    - **Google:** follow <https://supabase.com/docs/guides/auth/social-login/auth-google> (web client id and secret).
    - Authentication → URL Configuration → **Redirect URLs**: add `manifest://auth/callback`.
+   #### Email login codes
+
+   How it works: the app calls Supabase → Supabase emails a 6-digit code → the user types it →
+   Supabase checks it. Nothing to host yourself. `123456` only works in demo builds.
+
+   1. Authentication → Sign In / Providers → **Email**: enabled, **Email OTP Length = 6**,
+      **Email OTP Expiration = 600** seconds.
+   2. Authentication → Emails → Templates. In both **Magic Link** and **Confirm signup**, the body
+      must show the code. Replace the body with:
+
+      ```html
+      <h2>Your Manifestly login code</h2>
+      <p>Enter this code in the app:</p>
+      <p style="font-size:28px;letter-spacing:6px"><strong>{{ .Token }}</strong></p>
+      <p>It expires in 10 minutes. If you did not ask for it, ignore this email.</p>
+      ```
+
+      Subject: `Your Manifestly code: {{ .Token }}`
+   3. **Custom SMTP (needed before launch).** Supabase's built-in mailer sends only a couple of
+      emails per hour and only to your own team. Authentication → Emails → **SMTP Settings**:
+      - No domain yet: **Brevo** (free, 300 emails/day). Verify your sender address
+        (e.g. `care.manifestly@gmail.com`), then copy its SMTP host `smtp-relay.brevo.com`, port
+        `587`, login and SMTP key into Supabase.
+      - Own domain: **Resend** or Amazon SES (better delivery, add their DNS records).
+      - Type SMTP passwords only into the Supabase dashboard, never into chat or the repo.
+   4. Authentication → Rate Limits: keep "emails sent" at a sensible number (e.g. 30/hour).
+   5. Test with a **staging** build (below): enter your email, the code arrives, sign-in works.
+
 4. **Deploy the server functions** from your computer, inside the project folder:
 
    ```bash

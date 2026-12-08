@@ -12,7 +12,7 @@ import { AppleIcon, GoogleIcon } from '@/components/brand/ProviderIcons';
 import { AppText, Button, GlassCard, IconButton, PressableScale, TextField } from '@/components/ui';
 import { HIT_SLOP, radii, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { MOCK_OTP_CODE } from '@/lib/config';
+import { MOCK_OTP_CODE, config } from '@/lib/config';
 import { auth, isValidEmail, type AuthResult } from '@/services/auth';
 import { haptic } from '@/services/haptics';
 import { openPrivacyPolicy, openTerms } from '@/services/links';
@@ -241,7 +241,7 @@ export default function SignIn() {
                       error={error}
                       accessibilityLabel="Six digit code"
                     />
-                    {auth.mode === 'mock' ? (
+                    {auth.mode === 'mock' && !config.storeBuild ? (
                       <AppText variant="caption" tone="primary" align="center">
                         Demo Mode · use code {MOCK_OTP_CODE}
                       </AppText>

@@ -4,7 +4,7 @@
 // because the very first Play upload (to claim the package name) may be made before
 // RevenueCat and Supabase are set up (legal links and support email have built-in defaults); such a build simply says purchases are unavailable.
 const profile = process.env.EAS_BUILD_PROFILE;
-if (profile !== 'production') process.exit(0);
+if (profile !== 'production' && profile !== 'staging') process.exit(0);
 
 const groups = {
   'Purchases (RevenueCat)': ['EXPO_PUBLIC_REVENUECAT_ANDROID_KEY', 'EXPO_PUBLIC_REVENUECAT_IOS_KEY'],
@@ -22,7 +22,7 @@ for (const [area, names] of Object.entries(groups)) {
 if (missing.length === 0) {
   console.log('Release check: all store keys are set.');
 } else {
-  console.warn('\n⚠️  Release check: these production values are missing (see docs/PRODUCTION.md, part 5):');
+  console.warn(`\n⚠️  Release check (${profile}): these values are missing (see docs/PRODUCTION.md, part 5):`);
   for (const m of missing) console.warn(`   - ${m}`);
-  console.warn('   This build will run, but those features stay off (purchases show "not available").\n');
+  console.warn('   This build will run, but those features stay off (purchases and sign-in say "not available"; Guest works).\n');
 }

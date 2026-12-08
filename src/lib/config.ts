@@ -18,6 +18,7 @@ const env = {
   supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
   appStoreId: process.env.EXPO_PUBLIC_APP_STORE_ID,
   appleSignInAndroid: process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ANDROID,
+  appEnv: process.env.EXPO_PUBLIC_APP_ENV,
 };
 
 const clean = (v: string | undefined) => (v && v.trim().length > 0 ? v.trim() : null);
@@ -33,6 +34,24 @@ const revenueCatKey = Platform.select({
 const forceDemo = clean(env.demoMode)?.toLowerCase() === 'true';
 /** Built with the `production` EAS profile (EXPO_PUBLIC_DEMO_MODE=false), i.e. a store build. */
 const storeBuild = clean(env.demoMode)?.toLowerCase() === 'false' && !__DEV__;
+
+/**
+ * Which kind of build this is (set per EAS profile in eas.json):
+ * - development: `npx expo run:android` on your computer
+ * - preview: shareable demo APK, everything local (OTP 123456, demo store)
+ * - staging: test APK with the real backend (real email codes, Play test purchases)
+ * - production: the Play Store / App Store build
+ */
+export type AppEnv = 'development' | 'preview' | 'staging' | 'production';
+const APP_ENVS: AppEnv[] = ['development', 'preview', 'staging', 'production'];
+const declaredEnv = clean(env.appEnv)?.toLowerCase() as AppEnv | undefined;
+const appEnv: AppEnv = __DEV__
+  ? 'development'
+  : declaredEnv && APP_ENVS.includes(declaredEnv)
+    ? declaredEnv
+    : storeBuild
+      ? 'production'
+      : 'preview';
 
 export const config = {
   appName: 'Manifestly',
@@ -56,9 +75,16 @@ export const config = {
    * tools, even if a key is missing; purchases then fail politely instead of unlocking Pro for free.
    */
   storeBuild,
+  appEnv,
+  /** Anything but the store build: shows a "test build" label so builds are never mixed up. */
+  isTestBuild: appEnv !== 'production',
   /** Purchases use the mock service (instant, local) instead of RevenueCat. */
   useMockPurchases: forceDemo || isExpoGo || revenueCatKey === null || Platform.OS === 'web',
-  /** Auth uses the mock service (local account, OTP `123456`) instead of Supabase. */
+  /**
+   * Auth uses the mock service (local account, OTP `123456`) instead of Supabase.
+   * In a store build it still falls back to the mock when keys are missing, but the mock
+   * then refuses every sign-in (see MockAuthService) — 123456 never works there.
+   */
   useMockAuth: forceDemo || clean(env.supabaseUrl) === null || clean(env.supabaseAnonKey) === null,
   /** Deep-link scheme from app.json, used for OAuth redirects. */
   scheme: 'manifest',
