@@ -4,7 +4,6 @@ import {
   type RecordingOptions,
   requestRecordingPermissionsAsync,
   useAudioRecorder,
-  useAudioRecorderState,
 } from 'expo-audio';
 import * as Device from 'expo-device';
 import { Mic, Shuffle, Square } from 'lucide-react-native';
@@ -101,7 +100,8 @@ export function RecorderCard({ onRecorded }: { onRecorded: (take: RecordedTake) 
 
   const options = useMemo(() => voiceRecordingOptions(quality), [quality]);
   const recorder = useAudioRecorder(options);
-  const state = useAudioRecorderState(recorder, 90);
+  const [active, setActive] = useState(false);
+  const state = useRecorderStatus(recorder, active);
   const [levels, setLevels] = useState<number[]>([]);
   const allLevels = useRef<number[]>([]);
   // Teleprompter: the word being read, advanced only while the mic hears speech.
@@ -183,6 +183,7 @@ export function RecorderCard({ onRecorded }: { onRecorded: (take: RecordedTake) 
       lastSample.current = 0;
       stoppingRef.current = false;
       recorder.record();
+      setActive(true);
       haptic.medium();
     } catch (e) {
       Alert.alert('Could not start recording', e instanceof Error ? e.message : 'Please try again.');
@@ -199,6 +200,7 @@ export function RecorderCard({ onRecorded }: { onRecorded: (take: RecordedTake) 
     try {
       await recorder.stop();
     } finally {
+      setActive(false);
       await configureAudioSession('playback').catch(() => undefined);
     }
     haptic.success();
@@ -353,3 +355,19 @@ const styles = StyleSheet.create({
   recordButton: { width: 76, height: 76, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   limit: { flex: 1 },
 });
+
+/**
+ * Recorder status, polled only while `active` (recording). expo-audio's
+ * useAudioRecorderState polls the native recorder forever — ~11 bridge calls a
+ * second for as long as the Audio tab stays mounted, even when idle.
+ */
+function useRecorderStatus(recorder: ReturnType<typeof useAudioRecorder>, active: boolean) {
+  const [status, setStatus] = useState(() => recorder.getStatus());
+  useEffect(() => {
+    setStatus(recorder.getStatus());
+    if (!active) return;
+    const t = setInterval(() => setStatus(recorder.getStatus()), 90);
+    return () => clearInterval(t);
+  }, [recorder, active]);
+  return status;
+}
