@@ -20,8 +20,9 @@ export default function WishStep() {
   const { colors } = useAppTheme();
   const saved = useUserStore((s) => s.profile.wish ?? '');
   const [wish, setWish] = useState(saved);
+  const otherGoal = useUserStore((s) => s.profile.otherGoal ?? '');
   const trimmed = wish.trim();
-  const fromIdea = WISH_IDEAS.some((i) => i.text === trimmed);
+  const fromIdea = WISH_IDEAS.some((i) => i.text === trimmed) || (!!otherGoal && trimmed === otherGoal);
 
   const next = (value: string) => {
     const { profile, setWish: saveWish } = useUserStore.getState();
@@ -74,6 +75,7 @@ export default function WishStep() {
           Need an idea? Tap one
         </AppText>
         <View style={styles.chips}>
+          {otherGoal ? <Chip emoji="✏️" label={otherGoal} selected={trimmed === otherGoal} onPress={() => setWish(otherGoal)} /> : null}
           {WISH_IDEAS.map((i) => (
             <Chip key={i.text} emoji={i.emoji} label={i.text} selected={trimmed === i.text} onPress={() => setWish(i.text)} />
           ))}

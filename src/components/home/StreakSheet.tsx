@@ -83,8 +83,8 @@ export function StreakSheet({ visible, mode, onClose }: { visible: boolean; mode
         </View>
 
         <View style={[styles.facts, { backgroundColor: colors.backgroundAlt }]}>
-          <Fact label="Longest" value={`${Math.max(longest, streak)} days`} />
-          <Fact label="Next milestone" value={nextMilestone ? `${nextMilestone} days` : '—'} />
+          <Fact label="Longest" value={dayCount(Math.max(longest, streak))} />
+          <Fact label="Next milestone" value={nextMilestone ? dayCount(nextMilestone) : '—'} />
           <Fact label="Rest day" value={restReady ? 'Ready' : `In ${nextRestIn} day${nextRestIn === 1 ? '' : 's'}`} />
         </View>
         <AppText variant="caption" tone="muted" align="center">
@@ -96,6 +96,8 @@ export function StreakSheet({ visible, mode, onClose }: { visible: boolean; mode
     </BottomSheet>
   );
 }
+
+const dayCount = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (

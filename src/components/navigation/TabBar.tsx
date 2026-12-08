@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { coachRef } from '@/components/tour/CoachTour';
 import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
@@ -74,9 +76,11 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               accessibilityLabel={`${label}, tab, ${i + 1} of ${routes.length}`}
               style={styles.item}
             >
-              <View style={[styles.pill, focused && { backgroundColor: colors.primarySoft }]}>
-                <Icon size={22} color={focused ? colors.primary : colors.textSubtle} strokeWidth={focused ? 2.4 : 2} />
-              </View>
+              <TabIcon focused={focused}>
+                <View style={[styles.pill, focused && { backgroundColor: colors.primarySoft }]}>
+                  <Icon size={22} color={focused ? colors.primary : colors.textSubtle} strokeWidth={focused ? 2.4 : 2} />
+                </View>
+              </TabIcon>
               <AppText variant="caption" style={styles.label} color={focused ? colors.primary : colors.textSubtle}>
                 {label}
               </AppText>
@@ -103,3 +107,18 @@ const styles = StyleSheet.create({
   pill: { paddingHorizontal: 16, paddingVertical: 4, borderRadius: radii.pill },
   label: { fontSize: 11, lineHeight: 13, fontFamily: 'Inter_600SemiBold' },
 });
+
+/** Small spring bounce when a tab becomes the selected one. */
+function TabIcon({ focused, children }: { focused: boolean; children: React.ReactNode }) {
+  const v = useSharedValue(0);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (focused) v.value = withSequence(withTiming(1, { duration: 120 }), withSpring(0, { damping: 6, stiffness: 180 }));
+  }, [focused, v]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -4 * v.value }, { scale: 1 + 0.12 * v.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}

@@ -6,14 +6,13 @@ import { Mic } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
 import { MeditationLibrary } from '@/components/audio/MeditationLibrary';
-import { MixerCard } from '@/components/audio/MixerCard';
+import { ListeningSettings } from '@/components/audio/ListeningSettings';
 import { RecorderCard, type RecordedTake } from '@/components/audio/RecorderCard';
 import { RecordingRow } from '@/components/audio/RecordingRow';
 import { RepeatSheet } from '@/components/audio/RepeatSheet';
 import { ReviewTakeSheet, type SavedTake } from '@/components/audio/ReviewTakeSheet';
 import { TodayVoiceCard, VoiceStreakToast, todaysRecording } from '@/components/audio/TodayVoiceCard';
 import { SaveRecordingSheet } from '@/components/audio/SaveRecordingSheet';
-import { SleepLoopCard } from '@/components/audio/SleepLoopCard';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
 import { AppText, GlassCard, SegmentedControl } from '@/components/ui';
 import { spacing } from '@/constants/theme';
@@ -221,12 +220,11 @@ export default function AudioScreen() {
               )}
             </View>
             <CoachTarget id="audio.mixer">
-              <MixerCard />
+              <ListeningSettings
+                recordingCount={recordings.length}
+                onPlayLoop={() => void engine.playVoiceSession(recordings, { loop: true, title: 'Affirmation loop' })}
+              />
             </CoachTarget>
-            <SleepLoopCard
-              recordingCount={recordings.length}
-              onPlayLoop={() => void engine.playVoiceSession(recordings, { loop: true, title: 'Affirmation loop' })}
-            />
           </>
         ) : (
           <MeditationLibrary />
@@ -275,8 +273,8 @@ const AUDIO_TOUR: CoachStep[] = [
   },
   {
     target: 'audio.mixer',
-    title: 'Music under your voice',
-    body: 'Pick a background sound and set the voice and music volume. Then play your recordings any time, even as you fall asleep.',
+    title: 'Listening settings',
+    body: 'Tap to pick the background music, set voice and music volume, and loop your recordings as you fall asleep.',
   },
 ];
 

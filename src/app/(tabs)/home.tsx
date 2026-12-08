@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
+import { Confetti } from '@/components/fx/Confetti';
 import { AffirmationFeed } from '@/components/affirmation/AffirmationFeed';
 import { CategorySheet, type FeedChoice } from '@/components/home/CategorySheet';
 import { CustomAffirmationSheet } from '@/components/home/CustomAffirmationSheet';
@@ -61,6 +62,22 @@ export default function Home() {
   const custom = useMemo(() => customRaw.slice(0, visibleCustomAffirmations(tier)).map(toAffirmation), [customRaw, tier]);
 
   const ritual = useProgressStore(useShallow(selectTodayRitual));
+  const ritualDone = ritual.affirmation && ritual.audio && ritual.gratitude;
+  const focused = useIsFocused();
+  const [confetti, setConfetti] = useState(0);
+  // Celebrate once, on Home, the day the ritual is finished in this session (wherever the last step happened).
+  useEffect(() => {
+    const today = toDayKey();
+    if (!ritualDone) {
+      celebration.sawIncomplete = today;
+      return;
+    }
+    if (focused && celebration.sawIncomplete === today && celebration.celebrated !== today) {
+      celebration.celebrated = today;
+      const t = setTimeout(() => setConfetti((n) => n + 1), 350);
+      return () => clearTimeout(t);
+    }
+  }, [ritualDone, focused]);
   const streak = useProgressStore(selectDisplayStreak);
   const favorites = useProgressStore((s) => s.favorites);
   const streakNotice = useProgressStore((s) => s.streakNotice);
@@ -191,48 +208,25 @@ export default function Home() {
   const pro = hasPro(tier);
   const tourSteps: CoachStep[] = [
     {
-      title: `Welcome${firstName ? `, ${firstName}` : ''} ✨`,
-      body: 'Here is a 30-second tour of your buttons, so you know exactly what each one does.',
-    },
-    {
       target: 'home.ritual',
-      title: 'Your daily 5-minute ritual',
-      body: 'Read an affirmation, listen to audio and write one gratitude. Tap a step to do it. Finish all 3 every day.',
-    },
-    {
-      target: 'home.streak',
-      title: 'Your streak 🔥',
-      body: 'How many days in a row you did your ritual. Tap it to see your progress. One missed day a week is forgiven.',
+      title: `Welcome${firstName ? `, ${firstName}` : ''} ✨ Your daily ritual`,
+      body: 'Read, listen and write one gratitude. Tap a step to do it. Finish all 3 to grow your 🔥 streak (top right).',
     },
     {
       target: 'home.feed',
-      title: 'Swipe up for the next one',
-      body: 'Read each affirmation slowly, out loud if you can, and feel it as already true.',
-    },
-    {
-      target: 'home.top',
-      title: 'Choose what you read',
-      body: '“My Mix” follows your goals. Tap it to pick a category, your favourites or your own affirmations. The language button switches to Hindi and more.',
+      title: 'Your affirmations',
+      body: 'Swipe up for the next one.\n✨ Hold the sparkle while you say it.\n❤️ Double tap to save it.\n“My Mix” and the language button change what you read.',
     },
     {
       target: 'home.actions',
       title: 'Your action buttons',
-      body: '🎨 Theme: change the background\n✏️ Write: add your own affirmation\n❤️ Save: keep it in favourites\n🎯 Chant: repeat it with a counter (like a mala)\n📤 Share: send it as a picture',
+      body: '🎨 Theme · ✏️ Write your own · ❤️ Save · 🎯 Chant with a counter · 📤 Share as a picture',
     },
     {
       target: 'tabbar',
       title: 'More to explore',
-      body: '🎧 Audio: record your own voice and meditate\n✨ Vision: your vision board and Mind Movie\n👤 Profile: reminders, themes and your plan',
+      body: `🎧 Audio: your own voice and meditations\n✨ Vision: vision board and Mind Movie\n👤 Profile: reminders, themes and your plan${pro ? '' : '\n👑 Pro (top): unlock everything'}`,
     },
-    ...(pro
-      ? []
-      : [
-          {
-            target: 'home.pro',
-            title: 'Unlock everything with Pro 👑',
-            body: 'Unlimited affirmations, your Wishes board, Mind Movie and every meditation. Tap here any time to see Pro.',
-          },
-        ]),
   ];
   const tourEnabled = !(categoriesOpen || gratitudeOpen || customOpen || languageOpen || streakOpen || streakNotice);
 
@@ -247,7 +241,7 @@ export default function Home() {
           <AppText variant="overline" tone="subtle">
             {dateLabel}
           </AppText>
-          <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+          <AppText variant="title" style={styles.greeting} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityRole="header">
             {greeting}
           </AppText>
         </View>
@@ -342,21 +336,26 @@ export default function Home() {
       <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} />
       {shareElement}
       <CoachTour id="home" steps={tourSteps} enabled={tourEnabled} />
+      <Confetti trigger={confetti} />
     </View>
   );
 }
 
+/** Session memory for the ritual confetti (not persisted: a cold start never re-celebrates). */
+const celebration = { sawIncomplete: '', celebrated: '' };
+
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: spacing.md, gap: spacing.md },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xs },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
   flex: { flex: 1 },
   feed: { flex: 1 },
+  greeting: { fontSize: 21, lineHeight: 28 },
   proPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: radii.pill,
     borderWidth: 1,
   },
