@@ -1,6 +1,6 @@
 // Runs on EAS before every build (package.json "eas-build-pre-install").
-// For the `production` profile it lists the store keys that are missing, so a build that
-// cannot sell, sign in or back up is obvious in the build log. It warns instead of failing,
+// For `staging` and `production` it lists the store keys that are missing. Missing Supabase
+// keys stop the build (no guest mode: nobody could sign in). Missing purchase keys only warn,
 // because the very first Play upload (to claim the package name) may be made before
 // RevenueCat and Supabase are set up (legal links and support email have built-in defaults); such a build simply says purchases are unavailable.
 const profile = process.env.EAS_BUILD_PROFILE;
@@ -19,10 +19,18 @@ for (const [area, names] of Object.entries(groups)) {
     if (!process.env[name]?.trim()) missing.push(`${area}: ${name}`);
   }
 }
+// There is no guest mode, so a build without Supabase could not be used at all: stop it here.
+const noSignIn = missing.filter((m) => m.includes('SUPABASE'));
+if (noSignIn.length > 0) {
+  console.error(`\n❌ Release check (${profile}): sign-in needs these values (expo.dev -> Environment variables):`);
+  for (const m of noSignIn) console.error(`   - ${m}`);
+  console.error('   Without them nobody could sign in, and the app has no guest mode. Build stopped.\n');
+  process.exit(1);
+}
 if (missing.length === 0) {
   console.log('Release check: all store keys are set.');
 } else {
   console.warn(`\n⚠️  Release check (${profile}): these values are missing (see docs/PRODUCTION.md, part 5):`);
   for (const m of missing) console.warn(`   - ${m}`);
-  console.warn('   This build will run, but those features stay off (purchases and sign-in say "not available"; Guest works).\n');
+  console.warn('   This build will run, but those features stay off (purchases say "not available").\n');
 }

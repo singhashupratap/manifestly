@@ -26,7 +26,7 @@ type Busy = 'apple' | 'google' | 'email' | 'verify' | null;
 type EmailPhase = 'closed' | 'email' | 'code';
 const RESEND_SECONDS = 30;
 
-/** Screen 3 — Sign up / Log in (Apple, Google, Email OTP, Guest). */
+/** Screen 3 — Sign up / Log in (Apple, Google, Email OTP). An account is required: there is no guest mode. */
 export default function SignIn() {
   const { mode } = useLocalSearchParams<{ mode?: 'signup' | 'login' }>();
   const canGoBack = useCanGoBack();
@@ -53,22 +53,18 @@ export default function SignIn() {
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  const finish = async (user: AuthUser | null) => {
+  const finish = async (user: AuthUser) => {
     const store = useUserStore.getState();
-    if (user) {
-      store.setAuthenticated(user);
-      if (!user.id.startsWith('demo-')) await useSubscriptionStore.getState().identify(user.id);
-      track('sign_in', { provider: user.provider });
-    } else {
-      store.continueAsGuest();
-    }
-    if (!store.onboarding.completed) track('onboarding_complete', { account: user ? 'signed_in' : 'guest' });
+    store.setAuthenticated(user);
+    if (!user.id.startsWith('demo-')) await useSubscriptionStore.getState().identify(user.id);
+    track('sign_in', { provider: user.provider });
+    if (!store.onboarding.completed) track('onboarding_complete', { account: 'signed_in' });
     store.completeOnboarding();
     haptic.success();
     const { onboarding } = useUserStore.getState();
     if (router.canDismiss()) router.dismissAll();
     router.replace(onboarding.trialOfferSeen ? '/home' : '/paywall/trial');
-    if (user && !user.id.startsWith('demo-')) void afterSignIn(user.id);
+    if (!user.id.startsWith('demo-')) void afterSignIn(user.id);
   };
 
   const handle = async (kind: Busy, run: () => Promise<AuthResult>) => {
@@ -265,18 +261,6 @@ export default function SignIn() {
           )}
 
           <View style={styles.bottom}>
-            <PressableScale
-              onPress={() => finish(null)}
-              disabled={disabled}
-              hitSlop={HIT_SLOP}
-              hapticStyle="selection"
-              accessibilityRole="button"
-              style={styles.center}
-            >
-              <AppText variant="label" tone="muted">
-                Continue as Guest
-              </AppText>
-            </PressableScale>
             <AppText variant="caption" tone="subtle" align="center">
               By continuing you agree to our{' '}
               <AppText variant="caption" tone="muted" style={styles.link} onPress={openTerms} accessibilityRole="link">

@@ -170,9 +170,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * A store/staging build without Supabase keys must never accept the demo code: that would let
- * anyone "sign in" with any email. Accounts are simply unavailable; Guest still works.
+ * anyone "sign in" with any email. Sign-in is refused instead (the release check blocks such builds).
  */
-const SIGN_IN_UNAVAILABLE = 'Sign-in is not available right now. Please continue as a guest and try again later.';
+const SIGN_IN_UNAVAILABLE = 'Sign-in is not available right now. Please try again later.';
 
 class MockAuthService implements AuthService {
   readonly mode = 'mock' as const;
