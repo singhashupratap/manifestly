@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View, type LayoutChangeEvent, type ListViewToken } from 'react-native';
 import { ChevronDown, ChevronUp, Crown, Heart, Languages, Palette, PenLine, Share2, Target } from 'lucide-react-native';
 import Animated, {
@@ -11,6 +11,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { ThemeBackground } from '@/components/backgrounds/ThemeBackground';
 import { AppText, Button, PressableScale } from '@/components/ui';
@@ -49,6 +50,8 @@ export interface AffirmationFeedProps {
   upsell?: { title: string; body: string; cta: string; onPress: () => void } | null;
   /** No card of its own: the screen already shows the theme, so it stays clear behind the text. */
   transparent?: boolean;
+  /** Background motion runs only while true (pass the screen's focus). Default true. */
+  active?: boolean;
 }
 
 const UPSELL_KEY = '__upsell__';
@@ -107,57 +110,32 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
   const isFavorite = current ? favorites.includes(current.id) : false;
 
   const renderItem = useCallback(
-    ({ item, index: itemIndex }: { item: FeedItem; index: number }) =>
-      item.key === UPSELL_KEY && callbacks.current.upsell ? (
-        <View style={[styles.page, styles.upsell, { height }]}>
-          <View style={[styles.crown, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.18)' }]}>
-            <Crown size={28} color={theme.textColor} />
-          </View>
-          <AppText variant="title" align="center" color={theme.textColor}>
-            {callbacks.current.upsell.title}
-          </AppText>
-          <AppText variant="body" align="center" color={theme.mutedTextColor}>
-            {callbacks.current.upsell.body}
-          </AppText>
-          <Button title={callbacks.current.upsell.cta} variant="gold" onPress={callbacks.current.upsell.onPress} style={styles.upsellButton} />
-        </View>
-      ) : (
-        <GestureDetector
-          gesture={Gesture.Tap()
-            .numberOfTaps(2)
-            .maxDelay(280)
-            .onEnd(() => {
-              scheduleOnRN(onDoubleTap, item.key);
-            })}
-        >
-        <View style={[styles.page, { height }]} accessibilityHint="Double tap to save">
-          {item.affirmation.custom ? (
-            <View style={[styles.ownTag, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.14)' }]}>
-              <PenLine size={12} color={theme.mutedTextColor} />
-              <AppText variant="caption" color={theme.mutedTextColor}>
-                Written by you
-              </AppText>
-            </View>
-          ) : null}
-          <RevealOnFocus focused={itemIndex === index} holding={holding}>
-            <AffirmationText
-              text={personalize(callbacks.current.textFor(item.affirmation), firstName)}
-              font={font}
-              color={theme.textColor}
-              shadow={!!callbacks.current.transparent && !theme.isLight}
-            />
-          </RevealOnFocus>
-          {itemIndex === index ? <HoldToAffirm theme={theme} holding={holding} /> : <View style={styles.holdSpacer} />}
-        </View>
-        </GestureDetector>
-      ),
+    ({ item, index: itemIndex }: { item: FeedItem; index: number }) => {
+      const upsellPage = item.key === UPSELL_KEY ? callbacks.current.upsell : null;
+      return (
+        <FeedPage
+          item={item}
+          upsell={upsellPage ?? null}
+          text={upsellPage ? '' : personalize(callbacks.current.textFor(item.affirmation), firstName)}
+          focused={itemIndex === index}
+          height={height}
+          font={font}
+          theme={theme}
+          transparent={!!props.transparent}
+          holding={holding}
+          onDoubleTap={onDoubleTap}
+        />
+      );
+    },
+    // `index` is a dependency, but every page is memoized: only the two pages whose
+    // focus changed re-render on a swipe, not the whole window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [height, firstName, font, theme, props.languageLabel, props.transparent, index, onDoubleTap, holding],
   );
 
   return (
     <View style={[styles.card, props.transparent && styles.cardClear]} onLayout={onLayout}>
-      {props.transparent ? null : <ThemeBackground theme={theme} />}
+      {props.transparent ? null : <ThemeBackground theme={theme} animated={props.active !== false} />}
 
       {height > 0 && items.length > 0 ? (
         <FlatList
@@ -245,6 +223,70 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
     </View>
   );
 }
+
+interface FeedPageProps {
+  item: FeedItem;
+  upsell: AffirmationFeedProps['upsell'];
+  text: string;
+  focused: boolean;
+  height: number;
+  font: AffirmationFont;
+  theme: BackgroundTheme;
+  transparent: boolean;
+  holding: SharedValue<number>;
+  onDoubleTap: (key: string) => void;
+}
+
+/** One full-height page. Memoized, with a stable gesture, so swiping stays light. */
+const FeedPage = memo(function FeedPage({ item, upsell, text, focused, height, font, theme, transparent, holding, onDoubleTap }: FeedPageProps) {
+  const key = item.key;
+  const doubleTap = useMemo(
+    () =>
+      Gesture.Tap()
+        .numberOfTaps(2)
+        .maxDelay(280)
+        .onEnd(() => {
+          scheduleOnRN(onDoubleTap, key);
+        }),
+    [key, onDoubleTap],
+  );
+
+  if (upsell) {
+    return (
+      <View style={[styles.page, styles.upsell, { height }]}>
+        <View style={[styles.crown, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.18)' }]}>
+          <Crown size={28} color={theme.textColor} />
+        </View>
+        <AppText variant="title" align="center" color={theme.textColor}>
+          {upsell.title}
+        </AppText>
+        <AppText variant="body" align="center" color={theme.mutedTextColor}>
+          {upsell.body}
+        </AppText>
+        <Button title={upsell.cta} variant="gold" onPress={upsell.onPress} style={styles.upsellButton} />
+      </View>
+    );
+  }
+
+  return (
+    <GestureDetector gesture={doubleTap}>
+      <View style={[styles.page, { height }]} accessibilityHint="Double tap to save">
+        {item.affirmation.custom ? (
+          <View style={[styles.ownTag, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.14)' }]}>
+            <PenLine size={12} color={theme.mutedTextColor} />
+            <AppText variant="caption" color={theme.mutedTextColor}>
+              Written by you
+            </AppText>
+          </View>
+        ) : null}
+        <RevealOnFocus focused={focused} holding={holding}>
+          <AffirmationText text={text} font={font} color={theme.textColor} shadow={transparent && !theme.isLight} />
+        </RevealOnFocus>
+        {focused ? <HoldToAffirm theme={theme} holding={holding} /> : <View style={styles.holdSpacer} />}
+      </View>
+    </GestureDetector>
+  );
+});
 
 /** Icon button with a small caption underneath, so every action is self-explanatory. */
 function Labeled({ text, theme, children }: { text: string; theme: BackgroundTheme; children: React.ReactNode }) {

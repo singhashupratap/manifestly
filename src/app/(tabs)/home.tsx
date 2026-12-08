@@ -278,6 +278,7 @@ export default function Home() {
           items={items}
           theme={theme}
           transparent={!!backdrop}
+          active={focused}
           font={font}
           firstName={firstName}
           favorites={favorites}
