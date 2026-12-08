@@ -36,7 +36,8 @@ import { useUserStore } from '@/store/useUserStore';
 import type { Affirmation } from '@/types';
 
 /** Background journey: deep night → violet → rose → sunrise amber → golden-green success. */
-const STAGE_COLORS = ['#1B1840', '#3B1F72', '#7A1E5A', '#B4561A', '#1F7A55'];
+/** One calm indigo throughout: it only brightens a little as the round fills (no colour jumps). */
+const STAGE_COLORS = ['#1B1840', '#21194B', '#271B56', '#2E1D62', '#351F6C'];
 const STAGE_STOPS = [0, 0.25, 0.5, 0.75, 1];
 
 const MILESTONES: { at: number; title: string; body: string }[] = [
@@ -468,9 +469,9 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radii.xl, backgroundColor: 'rgba(255,255,255,0.1)' },
   stat: { alignItems: 'center', flex: 1, gap: 2 },
   statValue: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  celebration: { backgroundColor: 'rgba(6,24,16,0.6)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
+  celebration: { backgroundColor: 'rgba(10,8,30,0.6)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   confettiOrigin: { position: 'absolute', top: '40%', left: '50%' },
-  celebrationCard: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radii.xxl, backgroundColor: 'rgba(24,96,68,0.96)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  celebrationCard: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radii.xxl, backgroundColor: 'rgba(52,34,110,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   doneButton: { alignItems: 'center', justifyContent: 'center', height: 46 },
   celebrationEmoji: { fontSize: 56, lineHeight: 68 },
   celebrationActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },

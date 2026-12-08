@@ -16,7 +16,7 @@ The 7-day free trial unlocks everything Pro has.
 | Background themes | 5 free | All premium + motion themes |
 | Your own photo as background | — | ✓ |
 | Own-voice recordings | Up to 3 | Unlimited |
-| Repeat a recording | Plays once | 3× · 9× · 11× · 21× · 33× · 108× · endless |
+| Repeat a recording | Up to 10× (presets or your own number) | 11× · 21× · 33× · 108× · any number up to 999 |
 | Music & sound library | 2 sounds (20s previews of the rest) | All 16 tracks |
 | Sleep timer (loop your voice) | — | ✓ |
 | Guided meditations | 3 starters + 60s previews | All 12, pick the music |
