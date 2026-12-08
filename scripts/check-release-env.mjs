@@ -2,14 +2,13 @@
 // For the `production` profile it lists the store keys that are missing, so a build that
 // cannot sell, sign in or back up is obvious in the build log. It warns instead of failing,
 // because the very first Play upload (to claim the package name) may be made before
-// RevenueCat and Supabase are set up; such a build simply says purchases are unavailable.
+// RevenueCat and Supabase are set up (legal links and support email have built-in defaults); such a build simply says purchases are unavailable.
 const profile = process.env.EAS_BUILD_PROFILE;
 if (profile !== 'production') process.exit(0);
 
 const groups = {
   'Purchases (RevenueCat)': ['EXPO_PUBLIC_REVENUECAT_ANDROID_KEY', 'EXPO_PUBLIC_REVENUECAT_IOS_KEY'],
   'Sign-in, cloud backup, analytics (Supabase)': ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY'],
-  'Legal links and support': ['EXPO_PUBLIC_PRIVACY_URL', 'EXPO_PUBLIC_TERMS_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL'],
 };
 const platform = process.env.EAS_BUILD_PLATFORM;
 const missing = [];

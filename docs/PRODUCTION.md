@@ -153,7 +153,11 @@ It can never change once the app is in a store; `name` (shown under the icon) ca
 
    These are public client keys, so `plaintext` is fine. Never put the Supabase **service_role** key
    in the app. The `production` profile in `eas.json` already turns Demo Mode off.
-2. **Privacy policy and terms:** you need public URLs (e.g. a free Notion or GitHub Pages page).
+2. **Privacy policy and terms:** live on GitHub Pages from the `gh-pages` branch, and already the app's defaults:
+   - Privacy Policy: <https://singhashupratap.github.io/manifestly/privacy/>
+   - Terms of Use: <https://singhashupratap.github.io/manifestly/terms/>
+   - Support email: `care.manifestly@gmail.com`
+   - To edit them, change the HTML files on the `gh-pages` branch. GitHub → Settings → Pages must be set to *Deploy from a branch → gh-pages / (root)*.
    - **App Store "App Privacy":** declare email (account), user content (backup, linked to the user),
      purchases, and product interaction (analytics, not used for tracking).
    - **Country detection:** the app asks a free IP-to-country service (api.country.is, with ipapi.co
