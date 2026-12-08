@@ -25,8 +25,10 @@ export interface Affirmation {
   /** May contain `{name}`, replaced with the user's first name at render time. */
   text: string;
   category: AffirmationCategoryId;
-  /** Written by the user (shown as written, never translated). */
+  /** Written by the user. */
   custom?: boolean;
+  /** Machine translations of a custom affirmation, by language code. */
+  translations?: Partial<Record<string, string>>;
 }
 
 export type ReminderSlot = 'morning' | 'midday' | 'night' | 'custom';

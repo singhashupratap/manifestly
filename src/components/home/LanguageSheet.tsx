@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
+import { isTranslationAvailable } from 'ml-translate';
 import { AppText, BottomSheet, PressableScale, SegmentedControl } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
 import { AFFIRMATION_LANGUAGES, languageMeta, type AffirmationLanguage, type GrammarForm } from '@/data/i18n';
@@ -23,7 +24,16 @@ export function LanguageSheet({ visible, onClose }: { visible: boolean; onClose:
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Affirmation language" subtitle="Your own affirmations always show as you wrote them.">
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Affirmation language"
+      subtitle={
+        isTranslationAvailable
+          ? 'Your own affirmations are translated on your phone too (first time needs internet).'
+          : 'Your own affirmations show as you wrote them.'
+      }
+    >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
         {AFFIRMATION_LANGUAGES.map((l) => {
           const selected = l.id === language;
