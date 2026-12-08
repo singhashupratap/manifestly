@@ -53,6 +53,12 @@ Rules built into the app:
   Supabase and RevenueCat keys in the **preview** environment (used by staging) and the
   **production** environment. Optionally use a second Supabase project for staging so test
   accounts never mix with real customers.
+- **Test data vs real customers.** Every event carries the build type (`props.app_env`).
+  Run `supabase/migrations/20261208000000_test_vs_prod.sql` once; after that the `analytics`
+  reports count only production builds. `analytics.test_events` and `analytics.test_accounts`
+  show what your test builds did. Test purchases are marked `SANDBOX` by RevenueCat and never
+  count as revenue. For a full split, use a second Supabase project for staging and put its keys
+  in the EAS **preview** environment and your local `.env`.
 - Play test purchases need the app on a Play testing track once and your Gmail added under
   Play Console → Settings → **License testing**.
 

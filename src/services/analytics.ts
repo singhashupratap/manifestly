@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { AppState, Platform } from 'react-native';
+import { config } from '@/lib/config';
 import { createId } from '@/lib/id';
 import { activeRegion } from '@/lib/region';
 import { supabase } from './supabase';
@@ -109,7 +110,8 @@ export async function flush() {
       const rows = batch.map((e) => ({
         anon_id: anonId,
         name: e.name,
-        props: e.props,
+        // Tags test builds so SQL reports can leave them out (see analytics.prod_events).
+        props: { ...e.props, app_env: config.appEnv },
         client_ts: e.client_ts,
         platform: Platform.OS,
         app_version: appVersion,
