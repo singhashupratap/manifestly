@@ -98,6 +98,8 @@ npx expo-doctor
 
 ## Free vs Pro (conversion design)
 
+Full feature list and the sign-up → trial flow: [docs/FREE_VS_PRO.md](docs/FREE_VS_PRO.md).
+
 Free users get a real taste of Pro instead of hard walls:
 
 - **Meditations:** 3 full sessions, plus a 60-second preview of every Pro session.

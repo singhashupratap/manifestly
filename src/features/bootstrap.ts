@@ -7,9 +7,10 @@ import { autoBackup, touchProfile } from '@/services/cloudBackup';
 import { detectCountryFromIp } from '@/lib/region';
 import { noteAppOpened } from '@/services/review';
 import { auth } from '@/services/auth';
-import { getNotificationPermission, cancelTrialReminder, syncReminders } from '@/services/notifications';
+import { getNotificationPermission, cancelTrialReminder, syncNudges, syncReminders } from '@/services/notifications';
 import { purchases } from '@/services/purchases';
 import { selectTier, useSubscriptionStore } from '@/store/useSubscriptionStore';
+import { useProgressStore } from '@/store/useProgressStore';
 import { useUserStore } from '@/store/useUserStore';
 
 /** Routes a notification may open. Anything else falls back to Home. */
@@ -80,14 +81,20 @@ export function useAppBootstrap(ready: boolean) {
 
     // Refresh reminder content and entitlement whenever the app returns to the foreground.
     getNotificationPermission()
-      .then(() => syncReminders())
+      .then(() => Promise.all([syncReminders(), syncNudges()]))
       .catch(() => undefined);
+    // Doing any ritual step re-plans the nudges, so "we missed you" never follows an active day.
+    cleanups.push(
+      useProgressStore.subscribe((s, prev) => {
+        if (s.streak.lastActiveDay !== prev.streak.lastActiveDay || s.streak.current !== prev.streak.current) void syncNudges();
+      }),
+    );
     const appStateSub = AppState.addEventListener('change', (next) => {
       // Leaving the app is the natural moment to save: a quiet backup if anything changed.
       if (next === 'background' && auth.mode === 'supabase' && useUserStore.getState().auth.status === 'authenticated') autoBackup();
       if (next !== 'active') return;
       getNotificationPermission()
-        .then(() => syncReminders())
+        .then(() => Promise.all([syncReminders(), syncNudges()]))
         .catch(() => undefined);
       purchases
         .refresh()

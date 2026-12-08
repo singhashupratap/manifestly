@@ -180,6 +180,17 @@ export function partitionJournal(
   return { visible, lockedCount: sorted.length - visible.length };
 }
 
+/** The few rows that matter most at sign-up, in the order people care about them. */
+export const TRIAL_COMPARISON_LABELS = [
+  'Wishes 🌠 vision category',
+  '1-Tap Mind Movie',
+  'Affirmations per day',
+  'Own-voice recordings',
+  'Music & sound library',
+  'Guided meditations',
+  'Vision boards',
+] as const;
+
 /** Human-readable rows for the Free vs Pro comparison table on the paywall. */
 export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Affirmations per day', free: '10', pro: 'Unlimited' },
@@ -199,6 +210,12 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: '1-Tap Mind Movie', free: '—', pro: '✓' },
   { label: 'Journal history', free: 'Last 7 days', pro: 'Unlimited + insights' },
 ];
+
+export const TRIAL_COMPARISON_ROWS = TRIAL_COMPARISON_LABELS.map((label) => {
+  const row = COMPARISON_ROWS.find((r) => r.label === label);
+  if (!row) throw new Error(`Missing comparison row: ${label}`);
+  return row;
+});
 
 /** Paywall headline per trigger, so the upsell speaks to what the user just tried. */
 export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: string; subtitle: string }> = {

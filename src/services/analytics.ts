@@ -17,6 +17,8 @@ import { supabase } from './supabase';
 export type AnalyticsEvent =
   | 'app_open'
   | 'onboarding_complete'
+  | 'onboarding_wish'
+  | 'tour_finished'
   | 'sign_in'
   | 'paywall_view'
   | 'purchase_success'

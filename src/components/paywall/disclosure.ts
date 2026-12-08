@@ -12,3 +12,8 @@ export function subscriptionDisclosure(plan: PlanDisplay): string {
     ? `${TRIAL_LENGTH_DAYS} days free, then ${plan.priceString}/${period}. Payment is charged to your ${account} account when the trial ends. ${renew}`
     : `${plan.priceString}/${period}, charged to your ${account} account at confirmation. ${renew}`;
 }
+
+/** Short reassurance shown right under the trial button (only true when a free trial applies). */
+export function trialReassurance(plan: PlanDisplay): string | null {
+  return plan.hasFreeTrial ? '✓ No payment today  ·  ✓ Cancel anytime' : null;
+}

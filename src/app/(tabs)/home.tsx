@@ -14,13 +14,15 @@ import { RitualCard } from '@/components/home/RitualCard';
 import { StreakBadge } from '@/components/home/StreakBadge';
 import { StreakSheet } from '@/components/home/StreakSheet';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
-import { AppText } from '@/components/ui';
+import { CoachTarget, CoachTour, type CoachStep } from '@/components/tour/CoachTour';
+import { AppText, PressableScale } from '@/components/ui';
 import { TAB_ROUTES } from '@/constants/routes';
-import { spacing } from '@/constants/theme';
+import { Crown } from 'lucide-react-native';
+import { radii, spacing } from '@/constants/theme';
 import { categoriesForGoals, getCategory } from '@/data/affirmations';
 import { languageMeta, localizedText } from '@/data/i18n';
 import { buildFeed, type FeedSource } from '@/features/affirmationFeed';
-import { FREE_LIMITS, canUseCategory, dailyAffirmationLimit, shouldShowMilestoneUpsell, visibleCustomAffirmations } from '@/features/gating';
+import { FREE_LIMITS, canUseCategory, hasPro, dailyAffirmationLimit, shouldShowMilestoneUpsell, visibleCustomAffirmations } from '@/features/gating';
 import { useActiveTheme } from '@/hooks/useActiveTheme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
@@ -184,6 +186,54 @@ export default function Home() {
     useProgressStore.getState().toggleFavorite(a.id);
   };
 
+  const pro = hasPro(tier);
+  const tourSteps: CoachStep[] = [
+    {
+      title: `Welcome${firstName ? `, ${firstName}` : ''} ✨`,
+      body: 'Here is a 30-second tour of your buttons, so you know exactly what each one does.',
+    },
+    {
+      target: 'home.ritual',
+      title: 'Your daily 5-minute ritual',
+      body: 'Read an affirmation, listen to audio and write one gratitude. Tap a step to do it. Finish all 3 every day.',
+    },
+    {
+      target: 'home.streak',
+      title: 'Your streak 🔥',
+      body: 'How many days in a row you did your ritual. Tap it to see your progress. One missed day a week is forgiven.',
+    },
+    {
+      target: 'home.feed',
+      title: 'Swipe up for the next one',
+      body: 'Read each affirmation slowly, out loud if you can, and feel it as already true.',
+    },
+    {
+      target: 'home.top',
+      title: 'Choose what you read',
+      body: '“My Mix” follows your goals. Tap it to pick a category, your favourites or your own affirmations. The language button switches to Hindi and more.',
+    },
+    {
+      target: 'home.actions',
+      title: 'Your action buttons',
+      body: '🎨 Theme: change the background\n✏️ Write: add your own affirmation\n❤️ Save: keep it in favourites\n🎯 Chant: repeat it with a counter (like a mala)\n📤 Share: send it as a picture',
+    },
+    {
+      target: 'tabbar',
+      title: 'More to explore',
+      body: '🎧 Audio: record your own voice and meditate\n✨ Vision: your vision board and Mind Movie\n👤 Profile: reminders, themes and your plan',
+    },
+    ...(pro
+      ? []
+      : [
+          {
+            target: 'home.pro',
+            title: 'Unlock everything with Pro 👑',
+            body: 'Unlimited affirmations, your Wishes board, Mind Movie and every meditation. Tap here any time to see Pro.',
+          },
+        ]),
+  ];
+  const tourEnabled = !(categoriesOpen || gratitudeOpen || customOpen || languageOpen || streakOpen || streakNotice);
+
   const greeting = `${greetingFor()}${firstName ? `, ${firstName}` : ''}`;
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -195,18 +245,39 @@ export default function Home() {
           <AppText variant="overline" tone="subtle">
             {dateLabel}
           </AppText>
-          <AppText variant="title" numberOfLines={1} accessibilityRole="header">
+          <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
             {greeting}
           </AppText>
         </View>
-        <StreakBadge days={streak} onPress={() => setStreakOpen(true)} />
+        {!pro ? (
+          <CoachTarget id="home.pro">
+            <PressableScale
+              onPress={() => openPaywall('profile')}
+              hapticStyle="selection"
+              accessibilityRole="button"
+              accessibilityLabel="See Manifestly Pro"
+              style={[styles.proPill, { backgroundColor: colors.goldSoft, borderColor: colors.gold }]}
+            >
+              <Crown size={15} color={colors.gold} />
+              <AppText variant="label" color={colors.gold}>
+                Pro
+              </AppText>
+            </PressableScale>
+          </CoachTarget>
+        ) : null}
+        <CoachTarget id="home.streak">
+          <StreakBadge days={streak} onPress={() => setStreakOpen(true)} />
+        </CoachTarget>
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(80).duration(400)}>
-        <RitualCard ritual={ritual} onStepPress={onStepPress} />
+        <CoachTarget id="home.ritual">
+          <RitualCard ritual={ritual} onStepPress={onStepPress} />
+        </CoachTarget>
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(160).duration(400)} style={styles.feed}>
+        <CoachTarget id="home.feed" style={styles.flex}>
         <AffirmationFeed
           items={items}
           theme={theme}
@@ -235,6 +306,7 @@ export default function Home() {
           onPageViewed={onPageViewed}
           upsell={upsell}
         />
+        </CoachTarget>
       </Animated.View>
 
       <CategorySheet
@@ -267,6 +339,7 @@ export default function Home() {
       <CustomAffirmationSheet visible={customOpen} onClose={() => setCustomOpen(false)} tier={tier} />
       <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} />
       {shareElement}
+      <CoachTour id="home" steps={tourSteps} enabled={tourEnabled} />
     </View>
   );
 }
@@ -276,4 +349,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xs },
   flex: { flex: 1 },
   feed: { flex: 1 },
+  proPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 7,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
 });

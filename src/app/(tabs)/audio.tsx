@@ -1,3 +1,4 @@
+import { CoachTarget, CoachTour, type CoachStep } from '@/components/tour/CoachTour';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
@@ -133,7 +134,9 @@ export default function AudioScreen() {
         </AppText>
       </View>
       <View style={styles.segment}>
-        <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+        <CoachTarget id="audio.tabs">
+          <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+        </CoachTarget>
       </View>
 
       <ScrollView
@@ -143,7 +146,9 @@ export default function AudioScreen() {
       >
         {tab === 'voice' ? (
           <>
-            <RecorderCard onRecorded={setPendingTake} />
+            <CoachTarget id="audio.record">
+              <RecorderCard onRecorded={setPendingTake} />
+            </CoachTarget>
 
             <View style={styles.section}>
               <AppText variant="overline" tone="subtle">
@@ -171,7 +176,9 @@ export default function AudioScreen() {
                 ))
               )}
             </View>
-            <MixerCard />
+            <CoachTarget id="audio.mixer">
+              <MixerCard />
+            </CoachTarget>
             <SleepLoopCard
               recordingCount={recordings.length}
               onPlayLoop={() => void engine.playVoiceSession(recordings, { loop: true, title: 'Affirmation loop' })}
@@ -182,6 +189,7 @@ export default function AudioScreen() {
         )}
       </ScrollView>
 
+      <CoachTour id="audio" steps={AUDIO_TOUR} enabled={tab === 'voice' && pendingTake === null} />
       <SaveRecordingSheet
         visible={pendingTake !== null}
         mode="save"
@@ -203,6 +211,24 @@ export default function AudioScreen() {
     </View>
   );
 }
+
+const AUDIO_TOUR: CoachStep[] = [
+  {
+    target: 'audio.tabs',
+    title: 'Two studios in one',
+    body: 'My Voice: record affirmations in your own voice.\nGuided Meditations: calm sessions for morning, sleep, money and more.',
+  },
+  {
+    target: 'audio.record',
+    title: 'Record in your own voice 🎙️',
+    body: 'Tap the mic and read the suggested script out loud. 🔀 gives you a new script. Your mind trusts your own voice the most.',
+  },
+  {
+    target: 'audio.mixer',
+    title: 'Music under your voice',
+    body: 'Pick a background sound and set the voice and music volume. Then play your recordings any time, even as you fall asleep.',
+  },
+];
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

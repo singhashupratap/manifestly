@@ -79,11 +79,17 @@ interface Preferences {
   affirmationLanguage: AffirmationLanguage;
   /** Masculine / feminine wording for gendered languages. */
   grammarForm: GrammarForm;
+  /** "We missed you" / streak-at-risk nudges. Missing in old saves = on. */
+  missedDayNudges?: boolean;
 }
 
 interface UserState {
   /** `photoUri`: profile photo path relative to the document directory (`avatar/<id>.jpg`). */
-  profile: { firstName: string; goals: GoalId[]; photoUri?: string | null };
+  /**
+   * `wish`: the one wish written during onboarding (also saved as a custom affirmation,
+   * whose id is `wishAffirmationId`, so editing the wish updates that affirmation).
+   */
+  profile: { firstName: string; goals: GoalId[]; photoUri?: string | null; wish?: string; wishAffirmationId?: string | null };
   auth: { status: AuthStatus; user: AuthUser | null };
   /** `lastUpsellAt`: epoch ms of the last proactive (milestone) paywall, to keep upsells rare. */
   onboarding: { completed: boolean; trialOfferSeen: boolean; lastUpsellAt?: number };
@@ -94,6 +100,8 @@ interface UserState {
   setFirstName(name: string): void;
   setProfilePhoto(uri: string | null): void;
   setGoals(goals: GoalId[]): void;
+  setWish(wish: string, affirmationId: string | null): void;
+  setMissedDayNudges(on: boolean): void;
   completeOnboarding(): void;
   markTrialOfferSeen(): void;
   markUpsellShown(): void;
@@ -143,6 +151,7 @@ const initialState = {
     feedCategories: ['everyday'] as AffirmationCategoryId[],
     affirmationLanguage: defaultAffirmationLanguage(deviceLocale()),
     grammarForm: 'm' as GrammarForm,
+    missedDayNudges: true,
   },
   reminders: [] as Reminder[],
   notificationPermission: 'undetermined' as NotificationPermission,
@@ -161,6 +170,9 @@ export const useUserStore = create<UserState>()(
           profile: { ...s.profile, goals },
           preferences: { ...s.preferences, feedCategories: categoriesForGoals(goals) },
         })),
+
+      setWish: (wish, wishAffirmationId) =>
+        set((s) => ({ profile: { ...s.profile, wish: wish.trim().slice(0, 90), wishAffirmationId } })),
 
       completeOnboarding: () => set((s) => ({ onboarding: { ...s.onboarding, completed: true } })),
       markTrialOfferSeen: () => set((s) => ({ onboarding: { ...s.onboarding, trialOfferSeen: true } })),
@@ -187,6 +199,7 @@ export const useUserStore = create<UserState>()(
       setAffirmationFont: (affirmationFont) => set((s) => ({ preferences: { ...s.preferences, affirmationFont } })),
       setAffirmationLanguage: (affirmationLanguage) => set((s) => ({ preferences: { ...s.preferences, affirmationLanguage } })),
       setGrammarForm: (grammarForm) => set((s) => ({ preferences: { ...s.preferences, grammarForm } })),
+      setMissedDayNudges: (missedDayNudges) => set((s) => ({ preferences: { ...s.preferences, missedDayNudges } })),
       setAppearance: (appearance) => set((s) => ({ preferences: { ...s.preferences, appearance } })),
       setThemeEverywhere: (themeEverywhere) => set((s) => ({ preferences: { ...s.preferences, themeEverywhere } })),
       setHapticsEnabled: (hapticsEnabled) => set((s) => ({ preferences: { ...s.preferences, hapticsEnabled } })),

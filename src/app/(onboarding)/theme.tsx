@@ -25,7 +25,7 @@ export default function ThemeStep() {
 
   return (
     <OnboardingShell
-      step={4}
+      step={5}
       title="Choose your sanctuary"
       subtitle="Your affirmations will appear on this background. Unlock dozens more anytime."
       footer={

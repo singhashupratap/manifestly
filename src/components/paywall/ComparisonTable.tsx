@@ -6,7 +6,7 @@ import { COMPARISON_ROWS } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 /** Free vs Pro feature table, generated from the gating matrix. */
-export function ComparisonTable() {
+export function ComparisonTable({ rows = COMPARISON_ROWS }: { rows?: typeof COMPARISON_ROWS } = {}) {
   const { colors } = useAppTheme();
   const cell = (value: string, pro: boolean) => {
     if (value === '✓') return <Check size={18} color={pro ? colors.primary : colors.success} strokeWidth={2.6} />;
@@ -23,19 +23,21 @@ export function ComparisonTable() {
         <AppText variant="overline" tone="subtle" style={styles.feature}>
           Feature
         </AppText>
-        <AppText variant="overline" tone="subtle" style={styles.col} align="center">
-          Free
-        </AppText>
+        <View style={styles.col}>
+          <AppText variant="overline" tone="subtle" align="center">
+            Free
+          </AppText>
+        </View>
         <View style={[styles.col, styles.proHead, { backgroundColor: colors.primarySoft }]}>
           <AppText variant="overline" tone="primary" align="center">
             Pro
           </AppText>
         </View>
       </View>
-      {COMPARISON_ROWS.map((r, i) => (
+      {rows.map((r, i) => (
         <View
           key={r.label}
-          style={[styles.row, i < COMPARISON_ROWS.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}
+          style={[styles.row, i < rows.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}
           accessible
           accessibilityLabel={`${r.label}: Free ${r.free === '—' ? 'not included' : r.free}, Pro ${r.pro === '✓' ? 'included' : r.pro}`}
         >

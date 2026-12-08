@@ -3,14 +3,16 @@ import * as Notifications from 'expo-notifications';
 import { TRIAL_LENGTH_DAYS, TRIAL_REMINDER_DAY } from '@/constants/products';
 import { AFFIRMATIONS } from '@/data/affirmations';
 import { FREE_LIMITS, canUseCategory, hasPro } from '@/features/gating';
+import { addDays, fromDayKey, toDayKey } from '@/lib/dates';
 import { personalize } from '@/lib/text';
+import { useProgressStore } from '@/store/useProgressStore';
 import { getTier } from '@/store/useSubscriptionStore';
 import { useUserStore, type NotificationPermission } from '@/store/useUserStore';
 import type { PlanTier, Reminder } from '@/types';
 
 const REMINDER_CHANNEL = 'daily-affirmations';
 const ACCOUNT_CHANNEL = 'account';
-type NotificationKind = 'affirmation' | 'trial';
+type NotificationKind = 'affirmation' | 'trial' | 'nudge';
 
 /** Call once at startup (module scope of the root layout). */
 export function configureNotifications() {
@@ -137,6 +139,119 @@ async function doSync() {
     }
   }
   useUserStore.getState().setReminderNotificationIds(ids);
+}
+
+export interface Nudge {
+  date: Date;
+  title: string;
+  body: string;
+  url: string;
+}
+
+export interface NudgeInput {
+  now: Date;
+  streak: number;
+  lastActiveDay: string | null;
+  firstName: string;
+  wish: string;
+}
+
+const NUDGE_HOUR = 19;
+const NUDGE_MINUTE = 30;
+
+/**
+ * "Missed activity" nudges, planned from today's state. They are re-planned every time the
+ * app opens or a ritual step is done, so a user who keeps showing up never sees the
+ * "we missed you" ones: only people who skip a day (or more) get them.
+ *
+ * - Tonight 8 PM: streak would end at midnight (active yesterday, not yet today).
+ * - Tomorrow 7:30 PM: "keep your streak" if active today, otherwise "we missed you".
+ * - Day 3 and day 7, 7:30 PM: gentle come-back messages, using their onboarding wish.
+ */
+export function planNudges({ now, streak, lastActiveDay, firstName, wish }: NudgeInput): Nudge[] {
+  const today = toDayKey(now);
+  const name = firstName.trim();
+  const shortWish = wish.trim().length > 60 ? `${wish.trim().slice(0, 57)}…` : wish.trim();
+  const at = (offset: number, hour: number, minute: number) => {
+    const d = fromDayKey(addDays(today, offset));
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  };
+  const activeToday = lastActiveDay === today;
+  const nudges: Nudge[] = [];
+
+  const tonight = at(0, 20, 0);
+  if (!activeToday && streak >= 1 && lastActiveDay === addDays(today, -1) && tonight.getTime() > now.getTime() + 10 * 60_000) {
+    nudges.push({
+      date: tonight,
+      title: `🔥 Don't lose your ${streak}-day streak`,
+      body: `${name ? `${name}, ` : ''}2 minutes of affirmations tonight keeps it going.`,
+      url: '/home',
+    });
+  }
+
+  nudges.push(
+    activeToday && streak >= 1
+      ? {
+          date: at(1, NUDGE_HOUR, NUDGE_MINUTE),
+          title: `🔥 Day ${streak + 1} is waiting`,
+          body: `Keep your ${streak}-day streak alive. Your ritual takes just 2 minutes.`,
+          url: '/home',
+        }
+      : {
+          date: at(1, NUDGE_HOUR, NUDGE_MINUTE),
+          title: `We missed you${name ? `, ${name}` : ''} 🌙`,
+          body: shortWish
+            ? `“${shortWish}” — read it once today and feel it as already yours.`
+            : 'Your 2-minute ritual is ready. Small steps call big things in.',
+          url: '/home',
+        },
+    {
+      date: at(3, NUDGE_HOUR, NUDGE_MINUTE),
+      title: 'Your dreams are waiting ✨',
+      body: 'Open your vision board and look at your dreams for 60 seconds today.',
+      url: '/vision',
+    },
+    {
+      date: at(7, NUDGE_HOUR, NUDGE_MINUTE),
+      title: `Start fresh today${name ? `, ${name}` : ''} 🌠`,
+      body: shortWish ? `Your wish “${shortWish}” is still waiting for you.` : 'One affirmation today is all it takes to begin again.',
+      url: '/home',
+    },
+  );
+  return nudges;
+}
+
+let nudgeChain: Promise<void> = Promise.resolve();
+
+/** Re-plans the missed-activity nudges (see `planNudges`). Safe to call often. */
+export function syncNudges(): Promise<void> {
+  nudgeChain = nudgeChain.then(doSyncNudges).catch((e) => {
+    if (__DEV__) console.warn('[notifications] nudge sync failed', e);
+  });
+  return nudgeChain;
+}
+
+async function doSyncNudges() {
+  if (Platform.OS === 'web') return;
+  await cancelKind('nudge');
+  const { preferences, profile, onboarding } = useUserStore.getState();
+  if (preferences.missedDayNudges === false || !onboarding.completed) return;
+  if (!(await Notifications.getPermissionsAsync()).granted) return;
+  const { streak } = useProgressStore.getState();
+  const nudges = planNudges({
+    now: new Date(),
+    streak: streak.current,
+    lastActiveDay: streak.lastActiveDay,
+    firstName: profile.firstName,
+    wish: profile.wish ?? '',
+  });
+  for (const n of nudges) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: n.title, body: n.body, data: { kind: 'nudge', url: n.url } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.date, channelId: REMINDER_CHANNEL },
+    });
+  }
 }
 
 /**

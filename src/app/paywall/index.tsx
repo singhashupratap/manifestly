@@ -8,7 +8,7 @@ import { track } from '@/services/analytics';
 import { notePaywallShown } from '@/services/review';
 import { AnimatedGradient } from '@/components/backgrounds/AnimatedGradient';
 import { ComparisonTable } from '@/components/paywall/ComparisonTable';
-import { subscriptionDisclosure } from '@/components/paywall/disclosure';
+import { subscriptionDisclosure, trialReassurance } from '@/components/paywall/disclosure';
 import { LegalFooter } from '@/components/paywall/LegalFooter';
 import { PlanSelector } from '@/components/paywall/PlanSelector';
 import { AppText, Button, IconButton } from '@/components/ui';
@@ -90,6 +90,11 @@ export default function Paywall() {
           loading={isPurchasing}
           disabled={restoring}
         />
+        {trialReassurance(selected) ? (
+          <AppText variant="caption" color={colors.success} align="center" style={styles.reassure}>
+            {trialReassurance(selected)}
+          </AppText>
+        ) : null}
         <AppText variant="caption" tone="subtle" align="center" style={styles.disclosure}>
           {subscriptionDisclosure(selected)}
         </AppText>
@@ -107,4 +112,5 @@ const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radii.pill },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.sm },
   disclosure: { fontSize: 11, lineHeight: 15 },
+  reassure: { fontFamily: 'Inter_600SemiBold' },
 });

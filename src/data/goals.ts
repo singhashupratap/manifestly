@@ -58,3 +58,17 @@ export const GRATITUDE_PROMPTS = [
   'Which memory still warms your heart?',
   'What in nature took your breath away recently?',
 ];
+
+/** Ready-made wishes for the onboarding "Make a wish" step, written as if already true. */
+export const WISH_IDEAS: { emoji: string; text: string }[] = [
+  { emoji: '🚗', text: 'My dream car is mine' },
+  { emoji: '🏡', text: 'I live in my dream home' },
+  { emoji: '🌾', text: 'I own my own land' },
+  { emoji: '💍', text: 'I am with the love of my life' },
+  { emoji: '💼', text: 'I got my dream job' },
+  { emoji: '✈️', text: 'I travel the world freely' },
+  { emoji: '💰', text: 'Money flows to me with ease' },
+  { emoji: '👶', text: 'Our family is blessed with a baby' },
+];
+
+export const WISH_MAX_LENGTH = 90;
