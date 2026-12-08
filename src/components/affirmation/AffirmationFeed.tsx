@@ -20,6 +20,9 @@ import { personalize } from '@/lib/text';
 import type { Affirmation, BackgroundTheme } from '@/types';
 import { coachRef } from '@/components/tour/CoachTour';
 import { AffirmationText } from './AffirmationText';
+import { HeartBurst, HoldToAffirm, RevealOnFocus } from './AffirmInteractions';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 
 export interface AffirmationFeedProps {
   items: FeedItem[];
@@ -63,6 +66,17 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
   const indexRef = useRef(0);
   const callbacks = useRef(props);
   callbacks.current = props;
+  const [burst, setBurst] = useState(0);
+  /** 0–1 while the user holds "Hold to feel it"; gently enlarges the text. */
+  const holding = useSharedValue(0);
+
+  // Double tap = save (never un-saves, like a "like"), with a heart pop.
+  const onDoubleTap = useCallback((key: string) => {
+    const item = callbacks.current.items.find((i) => i.key === key);
+    if (!item) return;
+    setBurst((n) => n + 1);
+    if (!callbacks.current.favorites.includes(item.affirmation.id)) callbacks.current.onToggleFavorite(item.affirmation);
+  }, []);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
@@ -93,7 +107,7 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
   const isFavorite = current ? favorites.includes(current.id) : false;
 
   const renderItem = useCallback(
-    ({ item }: { item: FeedItem }) =>
+    ({ item, index: itemIndex }: { item: FeedItem; index: number }) =>
       item.key === UPSELL_KEY && callbacks.current.upsell ? (
         <View style={[styles.page, styles.upsell, { height }]}>
           <View style={[styles.crown, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.18)' }]}>
@@ -108,7 +122,15 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
           <Button title={callbacks.current.upsell.cta} variant="gold" onPress={callbacks.current.upsell.onPress} style={styles.upsellButton} />
         </View>
       ) : (
-        <View style={[styles.page, { height }]}>
+        <GestureDetector
+          gesture={Gesture.Tap()
+            .numberOfTaps(2)
+            .maxDelay(280)
+            .onEnd(() => {
+              scheduleOnRN(onDoubleTap, item.key);
+            })}
+        >
+        <View style={[styles.page, { height }]} accessibilityHint="Double tap to save">
           {item.affirmation.custom ? (
             <View style={[styles.ownTag, { backgroundColor: theme.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.14)' }]}>
               <PenLine size={12} color={theme.mutedTextColor} />
@@ -117,16 +139,20 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
               </AppText>
             </View>
           ) : null}
-          <AffirmationText
-            text={personalize(callbacks.current.textFor(item.affirmation), firstName)}
-            font={font}
-            color={theme.textColor}
-            shadow={!!callbacks.current.transparent && !theme.isLight}
-          />
+          <RevealOnFocus focused={itemIndex === index} holding={holding}>
+            <AffirmationText
+              text={personalize(callbacks.current.textFor(item.affirmation), firstName)}
+              font={font}
+              color={theme.textColor}
+              shadow={!!callbacks.current.transparent && !theme.isLight}
+            />
+          </RevealOnFocus>
+          {itemIndex === index ? <HoldToAffirm theme={theme} holding={holding} /> : <View style={styles.holdSpacer} />}
         </View>
+        </GestureDetector>
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [height, firstName, font, theme.textColor, theme.mutedTextColor, theme.isLight, props.languageLabel, props.transparent],
+    [height, firstName, font, theme, props.languageLabel, props.transparent, index, onDoubleTap, holding],
   );
 
   return (
@@ -149,9 +175,12 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
           windowSize={3}
           initialNumToRender={2}
           maxToRenderPerBatch={3}
+          extraData={index}
           accessibilityLabel="Affirmations. Swipe up for the next one."
         />
       ) : null}
+
+      <HeartBurst trigger={burst} />
 
       {items.length === 0 ? (
         <View style={[StyleSheet.absoluteFill, styles.empty]}>
@@ -297,8 +326,9 @@ function SwipeHint({ color }: { color: string }) {
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: radii.xxl, overflow: 'hidden' },
   cardClear: { borderRadius: 0 },
-  page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl + spacing.xl },
+  page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl + spacing.xxl + spacing.md },
   upsell: { gap: spacing.md, paddingBottom: spacing.xl },
+  holdSpacer: { height: 52 + 22 + 6 + 16 },
   crown: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   upsellButton: { alignSelf: 'stretch', marginTop: spacing.sm },
   empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl, gap: spacing.md },

@@ -12,6 +12,7 @@ import { resetUserStore, useUserStore } from './useUserStore';
 import { resetVisionStore, useVisionStore } from './useVisionStore';
 import { resetTourStore, useTourStore } from './useTourStore';
 import { resetVoiceStreakStore, useVoiceStreakStore } from './useVoiceStreakStore';
+import { resetAffirmStore, useAffirmStore } from './useAffirmStore';
 
 export * from './useAffirmationStore';
 export * from './useAudioLibraryStore';
@@ -24,6 +25,7 @@ export * from './useUserStore';
 export * from './useVisionStore';
 export * from './useTourStore';
 export * from './useVoiceStreakStore';
+export * from './useAffirmStore';
 
 const persistedStores = [
   useUserStore,
@@ -38,6 +40,7 @@ const persistedStores = [
   useReviewStore,
   useTourStore,
   useVoiceStreakStore,
+  useAffirmStore,
 ] as const;
 
 const allHydrated = () => persistedStores.every((s) => s.persist.hasHydrated());
@@ -71,5 +74,6 @@ export function resetAllStores() {
   resetBackupStore();
   resetTourStore();
   resetVoiceStreakStore();
+  resetAffirmStore();
   useSubscriptionStore.getState().setDemoOverride(null);
 }
