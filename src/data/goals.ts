@@ -21,6 +21,8 @@ export const VISION_CATEGORIES: { id: VisionCategory; title: string; emoji: stri
   { id: 'health', title: 'Health', emoji: '🧘' },
   { id: 'love', title: 'Love', emoji: '💞' },
   { id: 'wealth', title: 'Wealth', emoji: '💎' },
+  /** Anything else you are calling in: a car, land, a person, a special moment. */
+  { id: 'wishes', title: 'Wishes', emoji: '🌠' },
 ];
 
 /** Longest text a vision photo can carry. */
@@ -34,6 +36,7 @@ export const VISION_TEXT_IDEAS: Record<VisionCategory, string[]> = {
   health: ['Strong, healthy and full of energy', 'I love my body', 'I glow from within', 'Calm mind, strong body'],
   love: ['I am deeply loved', 'Love flows to me easily', 'My family is happy and close', 'I attract my soulmate'],
   wealth: ['Money flows to me easily', 'I am financially free', 'Debt-free and abundant', 'I am a money magnet'],
+  wishes: ['My dream car is mine', 'I own my own land', 'This is already mine', 'Thank you, Universe, it is done'],
 };
 
 export const JOURNAL_PROMPTS = {

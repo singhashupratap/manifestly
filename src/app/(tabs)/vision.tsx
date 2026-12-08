@@ -229,15 +229,16 @@ function BoardTab({ tier, guard }: TabProps) {
       </View>
 
       <View style={styles.tabs} accessibilityRole="tablist">
-        {[{ id: null, title: 'All', emoji: '✨' }, ...VISION_CATEGORIES].map((c) => {
+        {VISION_CATEGORIES.map((c) => {
           const selected = filter === c.id;
           return (
             <PressableScale
-              key={c.id ?? 'all'}
-              onPress={() => setFilter(c.id === null || filter === c.id ? null : c.id)}
+              key={c.id}
+              onPress={() => setFilter(filter === c.id ? null : c.id)}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               accessibilityLabel={c.title}
+              accessibilityHint={selected ? 'Tap again to show every photo' : `Show only ${c.title} photos`}
               hapticStyle="selection"
               style={[
                 styles.tab,
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   tab: {
-    flexBasis: '23%',
+    flexBasis: '22%',
     flexGrow: 1,
     alignItems: 'center',
     gap: 2,
