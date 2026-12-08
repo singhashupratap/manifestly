@@ -151,7 +151,7 @@ class SupabaseAuthService implements AuthService {
 
   async deleteAccount() {
     const { error } = await this.client.functions.invoke('delete-account', { method: 'POST' });
-    if (error) return { ok: false as const, message: error.message };
+    if (error) return { ok: false as const, message: await functionErrorMessage(error) };
     await this.client.auth.signOut({ scope: 'local' });
     return { ok: true as const };
   }
@@ -162,6 +162,23 @@ class SupabaseAuthService implements AuthService {
     });
     return () => data.subscription.unsubscribe();
   }
+}
+
+/** Turns an Edge Function failure into words a person can act on (not "non-2xx status code"). */
+async function functionErrorMessage(error: unknown): Promise<string> {
+  const response = (error as { context?: unknown }).context;
+  if (response instanceof Response) {
+    if (response.status === 404) return 'Account deletion is not set up on the server yet.';
+    if (response.status === 401) return 'Your session has expired. Please sign out, sign in again and retry.';
+    try {
+      const body = (await response.clone().json()) as { error?: string; message?: string };
+      if (body.error || body.message) return String(body.error ?? body.message);
+    } catch {
+      // Not JSON: fall through.
+    }
+    return `The server could not delete the account (error ${response.status}).`;
+  }
+  return message(error, 'Could not reach the server. Check your connection and try again.');
 }
 
 // ─── Mock implementation (Demo Mode) ──────────────────────────────────────────
