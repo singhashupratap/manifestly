@@ -107,7 +107,7 @@ Free users get a real taste of Pro instead of hard walls:
 - **Milestone offer:** completing the daily ritual shows a Pro offer at most once every 3 days.
 - **Pro only:** changing a meditation's music, sleep timer, offline downloads.
 - **Own affirmations:** free users can write 1; Pro is unlimited.
-- **Vision board:** free boards hold 2 photos; Pro boards are unlimited. Every photo can carry
+- **Vision board:** free boards hold 2 photos; Pro boards are unlimited. The Wishes 🌠 category (car, land, a special person…) is Pro-only and carries a gold PRO badge. Every photo can carry
   your own words, shown on the board and in the Mind Movie.
 - **Your own photo backgrounds (Theme Studio):** Pro users can set any photo as the affirmation
   background, with a Light / Medium / Dark shade so the words stay readable.

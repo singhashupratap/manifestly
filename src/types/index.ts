@@ -206,6 +206,7 @@ export type PaywallReason =
   | 'offlineDownload'
   | 'boardLimit'
   | 'photoLimit'
+  | 'wishes'
   | 'mindMovie'
   | 'journalHistory'
   | 'streakInsights'

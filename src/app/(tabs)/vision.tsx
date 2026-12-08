@@ -16,7 +16,7 @@ import { VisionGrid } from '@/components/vision/VisionGrid';
 import { VisionItemSheet } from '@/components/vision/VisionItemSheet';
 import { fontFamilies, radii, spacing } from '@/constants/theme';
 import { VISION_CATEGORIES } from '@/data/goals';
-import { FREE_LIMITS, canAddBoard, canAddPhoto, canPlayMindMovie, canViewJournalDay, hasPro, remainingPhotoSlots } from '@/features/gating';
+import { FREE_LIMITS, canAddBoard, canAddPhoto, canPlayMindMovie, canUseVisionCategory, isProVisionCategory, canViewJournalDay, hasPro, remainingPhotoSlots } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { useGate } from '@/hooks/useGate';
@@ -231,20 +231,36 @@ function BoardTab({ tier, guard }: TabProps) {
       <View style={styles.tabs} accessibilityRole="tablist">
         {VISION_CATEGORIES.map((c) => {
           const selected = filter === c.id;
+          const proOnly = isProVisionCategory(c.id);
+          const locked = proOnly && !pro;
           return (
             <PressableScale
               key={c.id}
-              onPress={() => setFilter(filter === c.id ? null : c.id)}
+              onPress={() => {
+                if (!guard(canUseVisionCategory(tier, c.id))) return;
+                setFilter(filter === c.id ? null : c.id);
+              }}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              accessibilityLabel={c.title}
-              accessibilityHint={selected ? 'Tap again to show every photo' : `Show only ${c.title} photos`}
+              accessibilityLabel={proOnly ? `${c.title}, Pro` : c.title}
+              accessibilityHint={
+                locked ? 'Pro only. Opens Manifestly Pro' : selected ? 'Tap again to show every photo' : `Show only ${c.title} photos`
+              }
               hapticStyle="selection"
               style={[
                 styles.tab,
-                { backgroundColor: selected ? colors.primarySoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
+                {
+                  backgroundColor: selected ? colors.primarySoft : locked ? colors.goldSoft : colors.surface,
+                  borderColor: selected ? colors.primary : proOnly ? colors.gold : colors.border,
+                },
               ]}
             >
+              {proOnly ? (
+                <View style={[styles.proBadge, { backgroundColor: colors.gold }]}>
+                  <Crown size={9} color="#3A2A05" />
+                  <AppText style={styles.proBadgeText}>PRO</AppText>
+                </View>
+              ) : null}
               <AppText style={styles.tabEmoji}>{c.emoji}</AppText>
               <AppText variant="caption" numberOfLines={1} color={selected ? colors.primary : colors.text} style={styles.tabLabel}>
                 {c.title}
@@ -461,6 +477,18 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
   },
+  proBadge: {
+    position: 'absolute',
+    top: -7,
+    right: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: radii.pill,
+  },
+  proBadgeText: { fontSize: 9, lineHeight: 12, color: '#3A2A05', fontFamily: fontFamilies.sansBold, letterSpacing: 0.4 },
   tabEmoji: { fontSize: 18, lineHeight: 24 },
   tabLabel: { fontFamily: fontFamilies.sansSemiBold },
   handmade: {
