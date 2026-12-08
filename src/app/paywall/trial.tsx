@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -67,19 +67,26 @@ export default function TrialPaywall() {
     useUserStore.getState().markTrialOfferSeen();
   }, []);
 
+  // Leave exactly once: a purchase flips `isPro` (effect below) *and* resolves buyPlan.
+  const closed = useRef(false);
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    router.replace('/home');
+  };
+
   // Already entitled (e.g. restored on another device): nothing to sell here.
   useEffect(() => {
-    if (isPro) router.replace('/home');
+    if (isPro) close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPro]);
 
-  const close = () => router.replace('/home');
-
   const start = async () => {
-    if (await buyPlan(plan)) router.replace('/home');
+    if (await buyPlan(plan)) close();
   };
 
   const onRestore = async () => {
-    if (await restore()) router.replace('/home');
+    if (await restore()) close();
   };
 
   return (
