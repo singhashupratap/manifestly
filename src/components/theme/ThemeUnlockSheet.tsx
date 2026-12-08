@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Crown, Palette } from 'lucide-react-native';
 import { AppText, BottomSheet, PressableScale } from '@/components/ui';
@@ -17,12 +18,16 @@ export interface ThemeUnlockSheetProps {
 }
 
 /** The two unlock choices for a free user tapping a premium theme. */
-export function ThemeUnlockSheet({ theme, packPrice, trialAvailable, busy, onClose, onGoPro, onBuyPack }: ThemeUnlockSheetProps) {
+export function ThemeUnlockSheet({ theme: current, packPrice, trialAvailable, busy, onClose, onGoPro, onBuyPack }: ThemeUnlockSheetProps) {
   const { colors } = useAppTheme();
+  // Keep the last theme so the sheet can glide out after the parent clears it.
+  const last = useRef(current);
+  if (current?.packId) last.current = current;
+  const theme = last.current;
   if (!theme?.packId) return null;
   const pack = getThemePack(theme.packId);
   return (
-    <BottomSheet visible onClose={onClose} title={`Unlock ${theme.name}`} subtitle="Choose how you'd like to unlock this theme.">
+    <BottomSheet visible={!!current?.packId} onClose={onClose} title={`Unlock ${theme.name}`} subtitle="Choose how you'd like to unlock this theme.">
       <View style={styles.options}>
         <PressableScale
           onPress={onGoPro}

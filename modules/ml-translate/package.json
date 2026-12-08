@@ -1,0 +1,7 @@
+{
+  "name": "ml-translate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-device translation with Google ML Kit (Android). Used for the user's own affirmations.",
+  "main": "src/index.ts"
+}

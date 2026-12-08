@@ -52,9 +52,10 @@ export function applyGrammarForm(text: string, form: GrammarForm): string {
   return text.replace(/([^\s/.,;:!?।]+)\/([^\s/.,;:!?।]+)/g, (_, m: string, f: string) => (form === 'f' ? f : m));
 }
 
-/** The affirmation's text in the chosen language (custom affirmations are shown as written). */
+/** The affirmation's text in the chosen language (custom ones use their on-device translation once ready). */
 export function localizedText(a: Affirmation, lang: AffirmationLanguage, form: GrammarForm = 'm'): string {
-  if (lang === 'en' || a.custom) return a.text;
+  if (lang === 'en') return a.text;
+  if (a.custom) return a.translations?.[lang] ?? a.text;
   const text = tableFor(lang).get(a.id);
   return text ? applyGrammarForm(text, form) : a.text;
 }

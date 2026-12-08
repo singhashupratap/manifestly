@@ -52,14 +52,21 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navTheme}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.backgroundSolid } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.backgroundSolid },
+            animation: 'slide_from_right',
+            animationDuration: 320,
+          }}
+        >
           <Stack.Screen name="index" options={{ animation: 'none' }} />
           <Stack.Screen name="(onboarding)" options={{ animation: 'fade' }} />
           <Stack.Screen name="(auth)" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="paywall/trial" options={{ animation: 'fade', gestureEnabled: false }} />
-          <Stack.Screen name="paywall/index" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="theme-studio" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="paywall/index" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="theme-studio" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="player/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="mind-movie" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="chant" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

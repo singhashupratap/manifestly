@@ -13,6 +13,8 @@ export interface CustomAffirmation {
   id: string;
   text: string;
   createdAt: string;
+  /** On-device translations of `text`, by language code (cleared when the text changes). */
+  translations?: Partial<Record<string, string>>;
 }
 
 interface AffirmationState {
@@ -21,6 +23,7 @@ interface AffirmationState {
   addCustom(text: string): GateResult & { item?: CustomAffirmation };
   updateCustom(id: string, text: string): void;
   removeCustom(id: string): void;
+  setTranslation(id: string, text: string, lang: string, translated: string): void;
 }
 
 const clean = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, CUSTOM_AFFIRMATION_MAX_LENGTH);
@@ -43,10 +46,18 @@ export const useAffirmationStore = create<AffirmationState>()(
       updateCustom: (id, text) => {
         const value = clean(text);
         if (!value) return;
-        set((s) => ({ custom: s.custom.map((c) => (c.id === id ? { ...c, text: value } : c)) }));
+        set((s) => ({ custom: s.custom.map((c) => (c.id === id ? { ...c, text: value, translations: undefined } : c)) }));
       },
 
       removeCustom: (id) => set((s) => ({ custom: s.custom.filter((c) => c.id !== id) })),
+
+      // `text` guards against a translation finishing after the user edited the affirmation.
+      setTranslation: (id, text, lang, translated) =>
+        set((s) => ({
+          custom: s.custom.map((c) =>
+            c.id === id && c.text === text ? { ...c, translations: { ...c.translations, [lang]: translated } } : c,
+          ),
+        })),
     }),
     { name: 'affirmations.v1', version: 1, storage: zustandStorage, partialize: (s) => ({ custom: s.custom }) },
   ),
@@ -56,5 +67,5 @@ export const resetAffirmationStore = () => useAffirmationStore.setState({ custom
 
 /** Custom affirmations as feed items (category `everyday` so every plan can show them). */
 export function toAffirmation(c: CustomAffirmation): Affirmation {
-  return { id: c.id, text: c.text, category: 'everyday', custom: true };
+  return { id: c.id, text: c.text, category: 'everyday', custom: true, translations: c.translations };
 }

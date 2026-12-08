@@ -25,6 +25,7 @@ import { buildFeed, type FeedSource } from '@/features/affirmationFeed';
 import { FREE_LIMITS, canUseCategory, hasPro, dailyAffirmationLimit, shouldShowMilestoneUpsell, visibleCustomAffirmations } from '@/features/gating';
 import { useActiveTheme } from '@/hooks/useActiveTheme';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useCustomTranslations } from '@/hooks/useCustomTranslations';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall, useGate } from '@/hooks/useGate';
 import { useShareAffirmation } from '@/hooks/useShareAffirmation';
@@ -54,6 +55,7 @@ export default function Home() {
   const font = useUserStore((s) => s.preferences.affirmationFont);
   const feedCategories = useUserStore((s) => s.preferences.feedCategories);
   const language = useUserStore((s) => s.preferences.affirmationLanguage);
+  useCustomTranslations(language);
   const grammarForm = useUserStore((s) => s.preferences.grammarForm);
   const customRaw = useAffirmationStore((s) => s.custom);
   const custom = useMemo(() => customRaw.slice(0, visibleCustomAffirmations(tier)).map(toAffirmation), [customRaw, tier]);
