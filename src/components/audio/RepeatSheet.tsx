@@ -50,7 +50,6 @@ export function RepeatSheet({ recording, tier, onClose, onChoose }: RepeatSheetP
         {REPEAT_OPTIONS.map((opt) => (
           <Chip
             key={opt}
-            large
             label={repeatLabel(opt)}
             selected={current === opt}
             onPress={() => onChoose(opt)}
@@ -58,7 +57,6 @@ export function RepeatSheet({ recording, tier, onClose, onChoose }: RepeatSheetP
           />
         ))}
         <Chip
-          large
           emoji="✏️"
           label={isCustom && current > 0 ? `Custom · ${current}×` : 'Custom'}
           selected={customOpen || (isCustom && current > 0)}

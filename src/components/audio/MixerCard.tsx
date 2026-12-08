@@ -9,7 +9,7 @@ import { canUseSoundscape } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall, useGate } from '@/hooks/useGate';
-import { previewSoundscape, refreshSoundscape, refreshVolumes, stopSoundPreview } from '@/services/audioEngine';
+import { playVoiceSession, previewSoundscape, refreshSoundscape, refreshVolumes, stopSoundPreview, togglePlayPause } from '@/services/audioEngine';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import { usePlaybackStore } from '@/store/usePlaybackStore';
 
@@ -35,7 +35,16 @@ export function MixerCard() {
     stopSoundPreview();
     const gate = useAudioLibraryStore.getState().setSoundscape(id);
     if (!guard(gate)) return;
-    refreshSoundscape();
+    const playback = usePlaybackStore.getState();
+    if (playback.status !== 'idle' && playback.kind === 'voice') {
+      // Tapping the sound that is already on pauses / resumes it; another sound swaps the bed.
+      if (playback.bedId === id) togglePlayPause();
+      else refreshSoundscape();
+      return;
+    }
+    if (playback.status === 'playing') return; // a meditation keeps its own music
+    // Nothing playing: let people hear the sound they picked (it loops until they stop it).
+    void playVoiceSession([], { loop: false, title: soundscape.title });
   };
 
   const setVolume = (key: 'voiceVolume' | 'musicVolume', value: number) => {
