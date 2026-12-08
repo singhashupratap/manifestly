@@ -109,7 +109,7 @@ function PreviewRow({ id, endsAt }: { id: string; endsAt: number }) {
   );
 }
 
-function VolumeRow({ icon, label, value, onChange }: { icon: React.ReactNode; label: string; value: number; onChange: (v: number) => void }) {
+export function VolumeRow({ icon, label, value, onChange }: { icon: React.ReactNode; label: string; value: number; onChange: (v: number) => void }) {
   const { colors } = useAppTheme();
   return (
     <View style={styles.volume}>

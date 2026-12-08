@@ -6,6 +6,7 @@ import { cueAt } from '@/data/meditations';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import { IDLE_PLAYBACK, usePlaybackStore } from '@/store/usePlaybackStore';
 import { selectTodayRitual, useProgressStore } from '@/store/useProgressStore';
+import { useVoiceStreakStore } from '@/store/useVoiceStreakStore';
 import type { Meditation, VoiceRecording } from '@/types';
 import { configureAudioSession } from './audioSession';
 import { mediaUri, meditationVoiceUrl } from './mediaFiles';
@@ -22,6 +23,8 @@ const VOICE_GAP_MS = 1200;
 const FADE_OUT_MS = 10_000;
 const RITUAL_LISTEN_SECONDS = 60;
 const VOICE_LOAD_TIMEOUT_MS = 8000;
+/** Seconds of your own voice that count as today's listen (or one whole recording, if shorter). */
+const VOICE_STREAK_SECONDS = 10;
 /** Music level under a spoken meditation, so the voice stays clear. */
 const BED_UNDER_VOICE = 0.45;
 /** How long free users can listen to a Pro meditation before the upsell. */
@@ -41,6 +44,10 @@ let session: Session | null = null;
 let ticker: ReturnType<typeof setInterval> | null = null;
 let gapTimer: ReturnType<typeof setTimeout> | null = null;
 let voiceLoadTimer: ReturnType<typeof setTimeout> | null = null;
+/** Trim start to seek to once the current recording has loaded (seconds). */
+let pendingSeek: number | null = null;
+let voiceHeard = 0;
+let streakMarked = false;
 let lastTick = 0;
 let unflushedListen = 0;
 let sessionListen = 0;
@@ -120,6 +127,14 @@ function tick() {
   unflushedListen += dt;
   sessionListen += dt;
   if (unflushedListen >= 15) flushListening();
+  // Voice streak: hearing your own recordings for a few seconds counts for today.
+  if (session.kind === 'voice' && session.recordings.length > 0 && session.recordings[0].id !== 'preview-take' && !streakMarked && voice?.playing) {
+    voiceHeard += dt;
+    if (voiceHeard >= VOICE_STREAK_SECONDS) {
+      streakMarked = true;
+      useVoiceStreakStore.getState().markListened();
+    }
+  }
   if (!ritualMarked && sessionListen >= RITUAL_LISTEN_SECONDS) {
     ritualMarked = true;
     useProgressStore.getState().completeRitualStep('audio');
@@ -172,7 +187,24 @@ function onVoiceStatus(status: AudioStatus) {
     }
     return;
   }
-  if (session.kind === 'voice' && status.didJustFinish) {
+  if (session.kind !== 'voice') return;
+  if (status.isLoaded && pendingSeek !== null) {
+    const target = pendingSeek;
+    pendingSeek = null;
+    void voice?.seekTo(target);
+  }
+  const rec = session.recordings[session.index];
+  const trimEnd = rec?.trimEndMs ? rec.trimEndMs / 1000 : null;
+  const start = rec?.trimStartMs ? rec.trimStartMs / 1000 : 0;
+  if (status.playing) set({ position: Math.max(0, status.currentTime - start) });
+  const reachedTrimEnd = trimEnd !== null && status.playing && status.currentTime >= trimEnd && pendingSeek === null;
+  if (reachedTrimEnd) voice?.pause();
+  if (status.didJustFinish || reachedTrimEnd) {
+    // Hearing a whole recording (even a short one) also counts for the voice streak.
+    if (!streakMarked && rec && rec.id !== 'preview-take') {
+      streakMarked = true;
+      useVoiceStreakStore.getState().markListened();
+    }
     const s = session;
     const next = s.index + 1;
     if (next >= s.recordings.length && !s.loop) {
@@ -194,11 +226,13 @@ function playRecordingAt(index: number) {
   session.index = index;
   voice.replace({ uri: mediaUri(rec.uri) });
   voice.loop = false;
+  pendingSeek = rec.trimStartMs ? rec.trimStartMs / 1000 : null;
   applyVolumes();
   voice.play();
   const subtitle =
     session.repeat > 1 ? `${rec.title} · ${index + 1} of ${session.repeat}` : session.loop && session.repeat === 0 ? `${rec.title} · on repeat` : rec.title;
-  set({ recordingId: rec.id, subtitle, position: 0 });
+  const lengthMs = (rec.trimEndMs ?? rec.durationMs) - (rec.trimStartMs ?? 0);
+  set({ recordingId: rec.id, subtitle, position: 0, duration: session.recordings.length === 1 ? lengthMs / 1000 : null });
 }
 
 function beginSession(
@@ -209,6 +243,8 @@ function beginSession(
   stopSoundPreview();
   session = next;
   sessionListen = 0;
+  voiceHeard = 0;
+  streakMarked = useVoiceStreakStore.getState().listenedToday();
   // Previews don't count toward the daily ritual.
   ritualMarked = !!meta.previewLimit || selectTodayRitual(useProgressStore.getState()).audio;
   fade = 1;
@@ -369,7 +405,9 @@ export function resume() {
   music?.play();
   if (session.kind === 'voice') {
     // If paused in the gap between recordings, move on to the next one.
-    if (voice && voice.isLoaded && voice.currentTime < voice.duration - 0.25) voice.play();
+    const rec = session.recordings[session.index];
+    const end = rec?.trimEndMs ? rec.trimEndMs / 1000 : (voice?.duration ?? 0);
+    if (voice && voice.isLoaded && voice.currentTime < end - 0.25) voice.play();
     else if (session.recordings.length > 0) playRecordingAt((session.index + 1) % session.recordings.length);
   } else if (session.voice) {
     voice?.play();
@@ -395,6 +433,7 @@ export function stop() {
     }
   }
   session = null;
+  pendingSeek = null;
   fade = 1;
   usePlaybackStore.setState({ ...IDLE_PLAYBACK });
 }

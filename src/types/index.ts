@@ -145,7 +145,16 @@ export interface VoiceRecording {
   repeat?: number;
   /** Optional affirmation text the user read while recording. */
   script: string | null;
+  /** Trimmed start / end of the take in ms (playback skips the rest). */
+  trimStartMs?: number;
+  trimEndMs?: number;
+  /** Mood tag chosen when saving. */
+  mood?: RecordingMood;
+  /** About 48 mic levels (0–1) captured while recording, for the waveform. */
+  waveform?: number[];
 }
+
+export type RecordingMood = 'morning' | 'sleep' | 'wealth' | 'love' | 'health' | 'calm';
 
 export type VisionCategory = 'career' | 'travel' | 'home' | 'health' | 'love' | 'wealth' | 'wishes';
 

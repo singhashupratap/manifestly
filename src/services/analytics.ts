@@ -30,6 +30,7 @@ export type AnalyticsEvent =
   | 'vision_item_added'
   | 'journal_entry_added'
   | 'recording_saved'
+  | 'voice_streak_day'
   | 'meditation_started'
   | 'streak_milestone'
   | 'backup_created'

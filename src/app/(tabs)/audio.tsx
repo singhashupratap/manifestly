@@ -10,6 +10,8 @@ import { MixerCard } from '@/components/audio/MixerCard';
 import { RecorderCard, type RecordedTake } from '@/components/audio/RecorderCard';
 import { RecordingRow } from '@/components/audio/RecordingRow';
 import { RepeatSheet } from '@/components/audio/RepeatSheet';
+import { ReviewTakeSheet, type SavedTake } from '@/components/audio/ReviewTakeSheet';
+import { TodayVoiceCard, VoiceStreakToast, todaysRecording } from '@/components/audio/TodayVoiceCard';
 import { SaveRecordingSheet } from '@/components/audio/SaveRecordingSheet';
 import { SleepLoopCard } from '@/components/audio/SleepLoopCard';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
@@ -25,6 +27,7 @@ import { haptic } from '@/services/haptics';
 import { deleteMedia, persistFile } from '@/services/mediaFiles';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import { usePlaybackStore } from '@/store/usePlaybackStore';
+import { currentVoiceStreak, useVoiceStreakStore } from '@/store/useVoiceStreakStore';
 import type { VoiceRecording } from '@/types';
 
 type Tab = 'voice' | 'guided';
@@ -56,12 +59,14 @@ export default function AudioScreen() {
   const recordings = useAudioLibraryStore((s) => s.recordings);
   const playingRecordingId = usePlaybackStore((s) => (s.kind === 'voice' ? s.recordingId : null));
   const status = usePlaybackStore((s) => s.status);
+  const streak = useVoiceStreakStore((s) => currentVoiceStreak(s.days));
+  const todays = todaysRecording(recordings);
 
   const [pendingTake, setPendingTake] = useState<RecordedTake | null>(null);
   const [renaming, setRenaming] = useState<VoiceRecording | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const saveTake = async (title: string) => {
+  const saveTake = async ({ title, mood, trimStartMs, trimEndMs }: SavedTake) => {
     if (!pendingTake) return;
     setSaving(true);
     const id = createId();
@@ -75,6 +80,10 @@ export default function AudioScreen() {
         durationMs: pendingTake.durationMs,
         createdAt: new Date().toISOString(),
         script: pendingTake.script,
+        mood,
+        trimStartMs,
+        trimEndMs,
+        waveform: pendingTake.levels.length ? pendingTake.levels : undefined,
       });
       if (!guard(gate)) {
         deleteMedia(path);
@@ -145,12 +154,19 @@ export default function AudioScreen() {
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
       <ScreenBackdrop />
       <View style={styles.header}>
-        <AppText variant="title" accessibilityRole="header">
-          Audio Studio
-        </AppText>
-        <AppText variant="caption" tone="muted">
-          Hear your intentions. Feel them land.
-        </AppText>
+        <View style={styles.flex}>
+          <AppText variant="title" accessibilityRole="header">
+            Audio Studio
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            Hear your intentions. Feel them land.
+          </AppText>
+        </View>
+        {streak > 0 ? (
+          <View style={[styles.streakPill, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityLabel={`Voice streak: ${streak} days`}>
+            <AppText variant="label">🔥 {streak}</AppText>
+          </View>
+        ) : null}
       </View>
       <View style={styles.segment}>
         <CoachTarget id="audio.tabs">
@@ -165,6 +181,13 @@ export default function AudioScreen() {
       >
         {tab === 'voice' ? (
           <>
+            {todays ? (
+              <TodayVoiceCard
+                recording={todays}
+                playing={playingRecordingId === todays.id && status === 'playing'}
+                onPlay={() => togglePlay(todays)}
+              />
+            ) : null}
             <CoachTarget id="audio.record">
               <RecorderCard onRecorded={setPendingTake} />
             </CoachTarget>
@@ -212,14 +235,19 @@ export default function AudioScreen() {
 
       <RepeatSheet recording={repeatFor} tier={tier} onClose={() => setRepeatFor(null)} onChoose={chooseRepeat} />
       <CoachTour id="audio" steps={AUDIO_TOUR} enabled={tab === 'voice' && pendingTake === null} />
-      <SaveRecordingSheet
-        visible={pendingTake !== null}
-        mode="save"
-        initialTitle="My affirmations"
+      <ReviewTakeSheet
+        take={pendingTake}
         busy={saving}
         onSave={saveTake}
-        onDiscard={discardTake}
+        onReRecord={discardTake}
+        onDiscard={() =>
+          Alert.alert('Discard this take?', 'Your recording will not be saved.', [
+            { text: 'Keep', style: 'cancel' },
+            { text: 'Discard', style: 'destructive', onPress: discardTake },
+          ])
+        }
       />
+      <VoiceStreakToast bottom={tabSpace + spacing.sm} />
       <SaveRecordingSheet
         visible={renaming !== null}
         mode="rename"
@@ -254,7 +282,9 @@ const AUDIO_TOUR: CoachStep[] = [
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, gap: 2 },
+  header: { paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  flex: { flex: 1, gap: 2 },
+  streakPill: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   segment: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
   section: { gap: spacing.sm },
