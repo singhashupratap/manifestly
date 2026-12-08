@@ -59,7 +59,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "doctor": "npx expo-doctor",
-    "generate:audio": "node scripts/generate-audio.mjs"
+    "generate:audio": "node scripts/generate-audio.mjs",
+    "eas-build-pre-install": "node scripts/check-release-env.mjs"
   },
   "private": true
 }

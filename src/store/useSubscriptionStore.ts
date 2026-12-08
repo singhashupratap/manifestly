@@ -135,17 +135,20 @@ export const useSubscriptionStore = create<SubscriptionState>()(
 );
 
 /** Effective plan used by every gate in the app. */
-export const selectTier = (s: SubscriptionState): PlanTier => s.demoOverride ?? s.snapshot.tier;
+/** The demo override only counts where the switch exists (never in a store build). */
+const demoOverrideOf = (s: SubscriptionState) => (isDemoToggleAvailable ? s.demoOverride : null);
+
+export const selectTier = (s: SubscriptionState): PlanTier => demoOverrideOf(s) ?? s.snapshot.tier;
 
 const NO_PACKS: ThemePackId[] = [];
 
 /** Stable empty array keeps React selectors from re-rendering in a loop. */
 export const selectOwnedPacks = (s: SubscriptionState): ThemePackId[] =>
-  s.demoOverride === 'free' ? NO_PACKS : s.snapshot.ownedPackIds;
+  demoOverrideOf(s) === 'free' ? NO_PACKS : s.snapshot.ownedPackIds;
 
 /** Non-reactive read for store actions and services. */
 export const getTier = (): PlanTier => selectTier(useSubscriptionStore.getState());
 export const getOwnedPacks = (): ThemePackId[] => selectOwnedPacks(useSubscriptionStore.getState());
 
-/** The Free/Trial/Pro switch is shown in Demo Mode and in development builds. */
-export const isDemoToggleAvailable = config.useMockPurchases || __DEV__;
+/** The Free/Trial/Pro switch is shown in Demo Mode and in development builds, never in store builds. */
+export const isDemoToggleAvailable = __DEV__ || (config.useMockPurchases && !config.storeBuild);
