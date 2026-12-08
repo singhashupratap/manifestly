@@ -10,6 +10,7 @@ import { JournalCalendar, monthOf } from '@/components/journal/JournalCalendar';
 import { JournalEditor } from '@/components/journal/JournalEditor';
 import { JournalInsights } from '@/components/journal/JournalInsights';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
+import { CoachTarget, CoachTour, coachRef, type CoachStep } from '@/components/tour/CoachTour';
 import { AppText, BottomSheet, Button, PressableScale, SegmentedControl } from '@/components/ui';
 import { BoardNameSheet } from '@/components/vision/BoardNameSheet';
 import { VisionGrid } from '@/components/vision/VisionGrid';
@@ -58,7 +59,9 @@ export default function VisionScreen() {
         </AppText>
       </View>
       <View style={styles.segment}>
-        <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+        <CoachTarget id="vision.segment">
+          <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+        </CoachTarget>
       </View>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: tabSpace + spacing.lg }]}
@@ -69,8 +72,34 @@ export default function VisionScreen() {
       >
         {tab === 'board' ? <BoardTab tier={tier} guard={guard} /> : <JournalTab tier={tier} guard={guard} />}
       </ScrollView>
+      <CoachTour id="vision" steps={visionTour(hasPro(tier))} enabled={tab === 'board'} />
     </View>
   );
+}
+
+function visionTour(pro: boolean): CoachStep[] {
+  return [
+    {
+      target: 'vision.movie',
+      title: 'Your Mind Movie 🎬',
+      body: `Your photos and words play like a short film with music. Watch it every morning and feel your dreams as real.${pro ? '' : ' (Pro feature: the crown means Pro.)'}`,
+    },
+    {
+      target: 'vision.add',
+      title: 'Add your dream photos',
+      body: 'Add pictures of your dream home, car, travel and more. Tap any photo afterwards to write your own words on it.',
+    },
+    {
+      target: 'vision.tabs',
+      title: 'Sort by category',
+      body: 'Tap a category to see only those photos, and tap it again to see all. 🌠 Wishes is for anything else you wish for.',
+    },
+    {
+      target: 'vision.segment',
+      title: 'Your journal ✍️',
+      body: 'Switch to Journal to write a few lines of gratitude every day. It also completes your daily ritual.',
+    },
+  ];
 }
 
 type TabProps = { tier: ReturnType<typeof useEntitlement>['tier']; guard: ReturnType<typeof useGate> };
@@ -186,6 +215,7 @@ function BoardTab({ tier, guard }: TabProps) {
 
   return (
     <>
+      <CoachTarget id="vision.movie">
       <Button
         title="Play Mind Movie"
         variant={pro ? 'primary' : 'gold'}
@@ -193,6 +223,7 @@ function BoardTab({ tier, guard }: TabProps) {
         onPress={playMovie}
         accessibilityHint="Plays your vision photos as a slideshow with your affirmations and music"
       />
+      </CoachTarget>
 
       <View style={styles.boardRow}>
         <PressableScale
@@ -214,6 +245,7 @@ function BoardTab({ tier, guard }: TabProps) {
           </AppText>
           <ChevronDown size={18} color={colors.textMuted} />
         </PressableScale>
+        <CoachTarget id="vision.add" style={styles.addTarget}>
         <PressableScale
           onPress={addPhotos}
           disabled={importing}
@@ -226,9 +258,10 @@ function BoardTab({ tier, guard }: TabProps) {
             Add
           </AppText>
         </PressableScale>
+        </CoachTarget>
       </View>
 
-      <View style={styles.tabs} accessibilityRole="tablist">
+      <View style={styles.tabs} accessibilityRole="tablist" ref={coachRef('vision.tabs')} collapsable={false}>
         {VISION_CATEGORIES.map((c) => {
           const selected = filter === c.id;
           const proOnly = isProVisionCategory(c.id);
@@ -462,7 +495,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: H_PAD, paddingTop: spacing.sm, gap: spacing.md },
   boardRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
   boardButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.xl, borderWidth: 1 },
-  addButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.xl },
+  addTarget: { alignSelf: 'stretch' },
+  addButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.xl },
   flex: { flex: 1 },
   usage: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
   dots: { flexDirection: 'row', gap: 4 },

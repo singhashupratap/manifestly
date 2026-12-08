@@ -18,6 +18,7 @@ import { HIT_SLOP, radii, spacing, type AffirmationFont } from '@/constants/them
 import type { FeedItem } from '@/features/affirmationFeed';
 import { personalize } from '@/lib/text';
 import type { Affirmation, BackgroundTheme } from '@/types';
+import { coachRef } from '@/components/tour/CoachTour';
 import { AffirmationText } from './AffirmationText';
 
 export interface AffirmationFeedProps {
@@ -163,6 +164,7 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
 
       {/* Top: category selector */}
       <View style={styles.top} pointerEvents="box-none">
+        <View ref={coachRef('home.top')} collapsable={false} style={styles.topRow} pointerEvents="box-none">
         <PressableScale
           onPress={props.onOpenCategories}
           hapticStyle="selection"
@@ -185,13 +187,14 @@ export function AffirmationFeed(props: AffirmationFeedProps) {
             {props.languageLabel}
           </AppText>
         </PressableScale>
+        </View>
       </View>
 
       {/* Bottom: swipe hint + actions */}
       <View style={styles.bottom} pointerEvents="box-none">
         <View style={styles.hintSlot}>{index === 0 && items.length > 1 ? <SwipeHint color={theme.mutedTextColor} /> : null}</View>
         {current ? (
-          <View style={styles.actions}>
+          <View style={styles.actions} ref={coachRef('home.actions')} collapsable={false}>
             <Labeled text="Theme" theme={theme}>
               <RoundAction label="Change background" theme={theme} onPress={props.onOpenThemes} icon={<Palette size={22} color={theme.textColor} />} />
             </Labeled>
@@ -300,7 +303,8 @@ const styles = StyleSheet.create({
   upsellButton: { alignSelf: 'stretch', marginTop: spacing.sm },
   empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl, gap: spacing.md },
   emptyButton: { alignSelf: 'stretch' },
-  top: { position: 'absolute', top: spacing.lg, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: spacing.xs },
+  top: { position: 'absolute', top: spacing.lg, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
+  topRow: { flexDirection: 'row', gap: spacing.xs },
   ownTag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radii.pill, marginBottom: spacing.md },
   pill: {
     flexDirection: 'row',

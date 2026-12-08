@@ -61,6 +61,38 @@ limit is only hidden or locked, and it comes back on upgrade.
    - The 3rd photo on a board hits the free limit.
    - The 11th affirmation of the day hits the daily cap.
 
+8. **Where free users meet Pro, every day:**
+   - **Home:** a gold 👑 Pro button sits next to the streak.
+   - **Profile → "Your free plan":** usage bars for own affirmations, recordings, photos and reminders. A full bar turns gold and says "Pro is unlimited", next to a "Try Pro free for 7 days" button.
+   - **Locked items:** each has a crown or PRO badge, and tapping it opens a paywall written for that feature.
+
+## First-time tour (FTU)
+
+The first time someone opens Home, Audio and Vision, a short tour dims the screen, rings one
+button at a time and explains it. Each card has "Next" and "Skip".
+
+- **Home (8 tips):**
+  - welcome
+  - daily ritual
+  - streak
+  - swipe for the next affirmation
+  - My Mix and language
+  - the action buttons: Theme / Write / Save / Chant / Share
+  - the tab bar
+  - for free users, the Pro button
+- **Audio (3 tips):**
+  - My Voice vs Guided Meditations
+  - the record button and script shuffle
+  - background music
+- **Vision (4 tips):**
+  - Mind Movie
+  - Add photos
+  - category tabs, including Wishes
+  - Journal
+
+Each tour shows once. Profile → **Replay app tour** shows them again. The code is in
+`src/components/tour/CoachTour.tsx`; seen tours are saved in `useTourStore`.
+
 ### Store rules we keep
 
 - **No fake claims.** No made-up reviews, user counts or "only today" timers.

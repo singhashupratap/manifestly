@@ -21,6 +21,7 @@ import {
   MessageCircleHeart,
   Sparkles,
   Star,
+  Compass,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
@@ -47,7 +48,7 @@ import { emailSupport, openPrivacyPolicy, openTerms, sendFeedback } from '@/serv
 import { openStoreReviewPage } from '@/services/review';
 import { deleteAllMedia, deleteMedia, persistFile } from '@/services/mediaFiles';
 import { cancelAllNotifications } from '@/services/notifications';
-import { isDemoToggleAvailable, resetAllStores, useSubscriptionStore, useUserStore, type Appearance, type AudioQuality } from '@/store';
+import { isDemoToggleAvailable, resetAllStores, useSubscriptionStore, useTourStore, useUserStore, type Appearance, type AudioQuality } from '@/store';
 
 const APPEARANCE: { value: Appearance; label: string }[] = [
   { value: 'system', label: 'Auto' },
@@ -253,6 +254,15 @@ export default function ProfileScreen() {
 
         <SettingsGroup title="Support & legal">
           <SettingsRow icon={<Star size={18} color={colors.gold} fill={colors.gold} />} label={`Rate ${config.appName}`} value="It really helps" onPress={() => void openStoreReviewPage()} />
+          <SettingsRow
+            icon={<Compass size={18} color={colors.primary} />}
+            label="Replay app tour"
+            value="What each button does"
+            onPress={() => {
+              useTourStore.getState().resetTours();
+              router.navigate('/home');
+            }}
+          />
           <SettingsRow icon={<MessageCircleHeart size={18} color={colors.primary} />} label="Send feedback or an idea" onPress={sendFeedback} />
           <SettingsRow icon={<Mail size={18} color={colors.primary} />} label="Contact support" onPress={emailSupport} />
           <SettingsRow icon={<ShieldCheck size={18} color={colors.primary} />} label="Privacy Policy" onPress={openPrivacyPolicy} />

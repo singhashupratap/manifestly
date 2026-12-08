@@ -1,3 +1,4 @@
+import { coachRef } from '@/components/tour/CoachTour';
 import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
@@ -49,7 +50,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       accessibilityRole="tablist"
       pointerEvents="box-none"
     >
-      <View style={[styles.bar, { borderColor: colors.glassBorder }]}>
+      <View style={[styles.bar, { borderColor: colors.glassBorder }]} ref={coachRef('tabbar')} collapsable={false}>
         {Platform.OS === 'ios' ? (
           <BlurView intensity={60} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
         ) : null}
