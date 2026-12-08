@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import {
-  RecordingPresets,
+  type RecordingOptions,
   requestRecordingPermissionsAsync,
   useAudioRecorder,
   useAudioRecorderState,
@@ -21,11 +21,37 @@ import { stop as stopPlayback } from '@/services/audioEngine';
 import { configureAudioSession } from '@/services/audioSession';
 import { haptic } from '@/services/haptics';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
-import { useUserStore } from '@/store/useUserStore';
+import { type AudioQuality, useUserStore } from '@/store/useUserStore';
 import { Waveform, meteringToLevel } from './Waveform';
 
 const MAX_RECORDING_MS = 5 * 60_000;
 const MIN_RECORDING_MS = 1000;
+
+/**
+ * Voice-tuned recording settings. A voice is mono, so all the bitrate goes to one channel.
+ * On Android `voice_communication` turns on the phone's noise suppression, echo cancellation
+ * and auto gain (like voice notes), which removes background hiss and keeps the level steady.
+ */
+function voiceRecordingOptions(quality: AudioQuality): RecordingOptions {
+  const high = quality === 'high';
+  const bitRate = high ? 128_000 : 64_000;
+  return {
+    extension: '.m4a',
+    sampleRate: 44100,
+    numberOfChannels: 1,
+    bitRate,
+    isMeteringEnabled: true,
+    android: { outputFormat: 'mpeg4', audioEncoder: 'aac', audioSource: 'voice_communication' },
+    ios: {
+      outputFormat: 'aac ',
+      audioQuality: high ? 127 : 64,
+      linearPCMBitDepth: 16,
+      linearPCMIsBigEndian: false,
+      linearPCMIsFloat: false,
+    },
+    web: { mimeType: 'audio/webm', bitsPerSecond: bitRate },
+  };
+}
 
 export interface RecordedTake {
   tempUri: string;
@@ -43,10 +69,7 @@ export function RecorderCard({ onRecorded }: { onRecorded: (take: RecordedTake) 
   const feedCategories = useUserStore((s) => s.preferences.feedCategories);
   const count = useAudioLibraryStore((s) => s.recordings.length);
 
-  const options = useMemo(
-    () => ({ ...(quality === 'high' ? RecordingPresets.HIGH_QUALITY : RecordingPresets.LOW_QUALITY), isMeteringEnabled: true }),
-    [quality],
-  );
+  const options = useMemo(() => voiceRecordingOptions(quality), [quality]);
   const recorder = useAudioRecorder(options);
   const state = useAudioRecorderState(recorder, 90);
   const [levels, setLevels] = useState<number[]>([]);
