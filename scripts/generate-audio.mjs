@@ -6,8 +6,9 @@
  * Usage: npm run generate:audio
  * Requires ffmpeg on PATH (encodes AAC .m4a). Writes to assets/audio/.
  *
- * Every file is loudness-matched to TARGET_LUFS (EBU R128) with a -1 dBFS peak limiter, so
- * all soundscapes play equally loud and loud enough on a phone speaker at the default volume.
+ * Every file is loudness-matched to TARGET_LUFS (EBU R128) and limited well below 0 dBFS
+ * (about -2 dBTP after encoding). Phones resample and mix audio; files mastered right up to
+ * 0 dBFS overshoot between samples there and crackle.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -21,8 +22,15 @@ const LOOP_SECONDS = 60;
 const FADE_SECONDS = 3;
 /** 160 kbps AAC is near-transparent for these pads and noise beds (96 kbps swirled on rain and reverb tails). */
 const BITRATE = '160k';
-/** Integrated loudness of every bundled track (phone apps sit around -14..-11 LUFS). */
-const TARGET_LUFS = -12;
+/** Integrated loudness of every bundled track (-14 LUFS: the streaming norm, with headroom for calm beds). */
+const TARGET_LUFS = -14;
+/** Sample-peak ceiling for the limiter (-3 dBFS), leaving room for AAC and resampling overshoot. */
+const PEAK_LIMIT = 0.708;
+/** Extra per-track shaping. Rain is filtered noise; its top end reads as hiss/static on phone speakers. */
+const TRACK_FILTERS = {
+  'soft-rain': 'lowpass=f=6500:poles=2,',
+  'ocean-waves': 'lowpass=f=9000:poles=2,',
+};
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'audio');
 const TAU = Math.PI * 2;
 
@@ -518,7 +526,7 @@ try {
     writeFileSync(wavPath, toWav(normalize(make())));
     const gain = TARGET_LUFS - integratedLoudness(wavPath);
     // Slow attack/release: catches the few loud peaks without the pumping and grit of a fast limiter.
-    const filter = `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:attack=12:release=400:level=false`;
+    const filter = `${TRACK_FILTERS[name] ?? ''}volume=${gain.toFixed(2)}dB,alimiter=limit=${PEAK_LIMIT}:attack=12:release=400:level=false`;
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavPath, '-af', filter, '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', BITRATE, '-ar', String(SR), '-movflags', '+faststart', outPath]);
     console.log(`✓ ${name}.m4a (${(statSync(outPath).size / 1024).toFixed(0)} KB, ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB → ${integratedLoudness(outPath).toFixed(1)} LUFS)`);
   }
