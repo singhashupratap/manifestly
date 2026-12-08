@@ -41,8 +41,8 @@ export const config = {
   supabaseUrl: clean(env.supabaseUrl),
   supabaseAnonKey: clean(env.supabaseAnonKey),
   meditationAudioBaseUrl: clean(env.meditationAudioBaseUrl),
-  privacyUrl: clean(env.privacyUrl) ?? 'https://singhashupratap.github.io/manifestly/privacy/',
-  termsUrl: clean(env.termsUrl) ?? 'https://singhashupratap.github.io/manifestly/terms/',
+  privacyUrl: clean(env.privacyUrl) ?? 'https://singhashupratap.github.io/manifestly-legal/privacy/',
+  termsUrl: clean(env.termsUrl) ?? 'https://singhashupratap.github.io/manifestly-legal/terms/',
   supportEmail: clean(env.supportEmail) ?? 'care.manifestly@gmail.com',
   /** Numeric App Store id (from App Store Connect), for the "Rate <app name>" link. */
   appStoreId: clean(env.appStoreId),
