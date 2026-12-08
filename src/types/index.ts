@@ -210,6 +210,7 @@ export type PaywallReason =
   | 'photoLimit'
   | 'wishes'
   | 'chantLimit'
+  | 'meditationLoop'
   | 'voiceRepeat'
   | 'mindMovie'
   | 'journalHistory'

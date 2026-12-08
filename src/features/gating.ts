@@ -110,6 +110,10 @@ export function canRepeatRecording(tier: PlanTier, times: number): GateResult {
   return { allowed: false, reason: 'voiceRepeat' };
 }
 
+export function canLoopMeditation(tier: PlanTier): GateResult {
+  return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'meditationLoop' };
+}
+
 export function canUseCustomChantTarget(tier: PlanTier): GateResult {
   return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'chantCustomTarget' };
 }
@@ -221,6 +225,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Sleep timer', free: '—', pro: '✓' },
   { label: 'Guided meditations', free: '3 + 60s previews', pro: 'All 12 · pick music' },
   { label: 'Offline downloads', free: '—', pro: '✓' },
+  { label: 'Loop a meditation', free: '—', pro: '✓' },
   { label: 'Vision boards', free: '1 board · 2 photos', pro: 'Unlimited' },
   { label: 'Wishes 🌠 vision category', free: '—', pro: '✓' },
   { label: '1-Tap Mind Movie', free: '—', pro: '✓' },
@@ -255,6 +260,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   meditationPreview: { title: 'Keep Going — Finish This Session', subtitle: 'That was the first minute. Unlock every meditation and the music behind it.' },
   dailyLimit: { title: "You've Read Today's 10 Free Affirmations", subtitle: 'Keep the momentum going with unlimited affirmations in every category.' },
   customAffirmationLimit: { title: 'Write Every Affirmation You Need', subtitle: 'Free includes 1 personal affirmation. Pro lets you add unlimited.' },
+  meditationLoop: { title: 'Loop Your Favourite Session', subtitle: 'Play a meditation again and again, perfect for falling asleep. Loop is part of Pro.' },
   chantLimit: { title: 'Complete Your Full Mala', subtitle: 'Free rounds stop at 10. Chant 21, 51, 108 or any number with Pro.' },
   voiceRepeat: { title: 'Hear It Again and Again', subtitle: 'Free repeats up to 10 times. Repeat your own voice 11, 21, 108 or any number of times with Pro.' },
   chantCustomTarget: { title: 'Set Any Chant Target', subtitle: 'Choose your own number — 11, 1,008 or anything in between.' },
