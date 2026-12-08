@@ -168,6 +168,12 @@ class SupabaseAuthService implements AuthService {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * A store/staging build without Supabase keys must never accept the demo code: that would let
+ * anyone "sign in" with any email. Accounts are simply unavailable; Guest still works.
+ */
+const SIGN_IN_UNAVAILABLE = 'Sign-in is not available right now. Please continue as a guest and try again later.';
+
 class MockAuthService implements AuthService {
   readonly mode = 'mock' as const;
   private signedOutListeners = new Set<() => void>();
@@ -182,6 +188,7 @@ class MockAuthService implements AuthService {
   }
 
   private async mockUser(provider: AuthProvider, email: string | null): Promise<AuthResult> {
+    if (config.storeBuild) return { status: 'error', message: SIGN_IN_UNAVAILABLE };
     await wait(650);
     return { status: 'success', user: { id: `demo-${createId()}`, email, provider, displayName: null } };
   }
@@ -196,11 +203,13 @@ class MockAuthService implements AuthService {
 
   async sendEmailOtp(email: string) {
     if (!isValidEmail(email)) return { ok: false as const, message: 'Please enter a valid email address.' };
+    if (config.storeBuild) return { ok: false as const, message: SIGN_IN_UNAVAILABLE };
     await wait(500);
     return { ok: true as const };
   }
 
   async verifyEmailOtp(email: string, code: string): Promise<AuthResult> {
+    if (config.storeBuild) return { status: 'error', message: SIGN_IN_UNAVAILABLE };
     if (code.trim() !== MOCK_OTP_CODE) {
       await wait(300);
       return { status: 'error', message: `Demo Mode: use the code ${MOCK_OTP_CODE}.` };

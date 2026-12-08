@@ -173,6 +173,7 @@ export default function ProfileScreen() {
     );
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
+  const ENV_LABEL = { development: 'Development', preview: 'Demo', staging: 'Staging (real login)', production: 'Production' } as const;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
@@ -291,7 +292,7 @@ export default function ProfileScreen() {
         {isDemoToggleAvailable ? <DeveloperCard /> : null}
 
         <AppText variant="caption" tone="subtle" align="center">
-          {config.appName} {version} · {config.tagline}
+          {config.appName} {version} · {config.isTestBuild ? `${ENV_LABEL[config.appEnv]} build` : config.tagline}
         </AppText>
       </ScrollView>
 
