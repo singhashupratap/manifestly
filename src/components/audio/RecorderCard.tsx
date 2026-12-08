@@ -6,6 +6,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
+import * as Device from 'expo-device';
 import { Mic, Shuffle, Square } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { AppText, GlassCard, IconButton, PressableScale } from '@/components/ui';
@@ -41,7 +42,14 @@ function voiceRecordingOptions(quality: AudioQuality): RecordingOptions {
     numberOfChannels: 1,
     bitRate,
     isMeteringEnabled: true,
-    android: { outputFormat: 'mpeg4', audioEncoder: 'aac', audioSource: 'voice_communication' },
+    android: {
+      outputFormat: 'mpeg4',
+      audioEncoder: 'aac',
+      // 48 kHz is Android's native mic rate (no resampling). The emulator's virtual mic breaks up with
+      // the call-tuned source, so it records the plain mic instead.
+      sampleRate: 48000,
+      audioSource: Device.isDevice ? 'voice_communication' : 'mic',
+    },
     ios: {
       outputFormat: 'aac ',
       audioQuality: high ? 127 : 64,
