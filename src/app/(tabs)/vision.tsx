@@ -10,11 +10,11 @@ import { JournalCalendar, monthOf } from '@/components/journal/JournalCalendar';
 import { JournalEditor } from '@/components/journal/JournalEditor';
 import { JournalInsights } from '@/components/journal/JournalInsights';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
-import { AppText, BottomSheet, Button, Chip, PressableScale, SegmentedControl } from '@/components/ui';
+import { AppText, BottomSheet, Button, PressableScale, SegmentedControl } from '@/components/ui';
 import { BoardNameSheet } from '@/components/vision/BoardNameSheet';
 import { VisionGrid } from '@/components/vision/VisionGrid';
 import { VisionItemSheet } from '@/components/vision/VisionItemSheet';
-import { radii, spacing } from '@/constants/theme';
+import { fontFamilies, radii, spacing } from '@/constants/theme';
 import { VISION_CATEGORIES } from '@/data/goals';
 import { FREE_LIMITS, canAddBoard, canAddPhoto, canPlayMindMovie, canViewJournalDay, hasPro, remainingPhotoSlots } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -228,12 +228,30 @@ function BoardTab({ tier, guard }: TabProps) {
         </PressableScale>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipScroll}>
-        <Chip label="All" selected={filter === null} onPress={() => setFilter(null)} />
-        {VISION_CATEGORIES.map((c) => (
-          <Chip key={c.id} label={c.title} emoji={c.emoji} selected={filter === c.id} onPress={() => setFilter(filter === c.id ? null : c.id)} />
-        ))}
-      </ScrollView>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {[{ id: null, title: 'All', emoji: '✨' }, ...VISION_CATEGORIES].map((c) => {
+          const selected = filter === c.id;
+          return (
+            <PressableScale
+              key={c.id ?? 'all'}
+              onPress={() => setFilter(c.id === null || filter === c.id ? null : c.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={c.title}
+              hapticStyle="selection"
+              style={[
+                styles.tab,
+                { backgroundColor: selected ? colors.primarySoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
+              ]}
+            >
+              <AppText style={styles.tabEmoji}>{c.emoji}</AppText>
+              <AppText variant="caption" numberOfLines={1} color={selected ? colors.primary : colors.text} style={styles.tabLabel}>
+                {c.title}
+              </AppText>
+            </PressableScale>
+          );
+        })}
+      </View>
 
       {!pro ? (
         <PressableScale
@@ -432,8 +450,18 @@ const styles = StyleSheet.create({
   usage: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
   dots: { flexDirection: 'row', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  chipScroll: { marginHorizontal: -H_PAD, flexGrow: 0 },
-  chips: { gap: spacing.xs, paddingHorizontal: H_PAD },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  tab: {
+    flexBasis: '23%',
+    flexGrow: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+  },
+  tabEmoji: { fontSize: 18, lineHeight: 24 },
+  tabLabel: { fontFamily: fontFamilies.sansSemiBold },
   handmade: {
     flexDirection: 'row',
     alignItems: 'center',
