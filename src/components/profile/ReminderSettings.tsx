@@ -9,7 +9,7 @@ import { useEntitlement } from '@/hooks/useEntitlement';
 import { useGate } from '@/hooks/useGate';
 import { formatTime } from '@/lib/dates';
 import { haptic } from '@/services/haptics';
-import { deliverableReminders, getNotificationPermission, requestNotificationPermission, syncReminders } from '@/services/notifications';
+import { deliverableReminders, getNotificationPermission, requestNotificationPermission, syncNudges, syncReminders } from '@/services/notifications';
 import { useUserStore } from '@/store/useUserStore';
 import type { Reminder } from '@/types';
 import { TimePickerSheet, type TimeValue } from './TimePickerSheet';
@@ -29,6 +29,7 @@ export function ReminderSettings() {
   const guard = useGate();
   const reminders = useUserStore((s) => s.reminders);
   const permission = useUserStore((s) => s.notificationPermission);
+  const nudgesOn = useUserStore((s) => s.preferences.missedDayNudges !== false);
   const [editing, setEditing] = useState<Reminder | 'new' | null>(null);
 
   useEffect(() => {
@@ -143,6 +144,25 @@ export function ReminderSettings() {
         </AppText>
       ) : null}
 
+      <View style={[styles.row, styles.nudgeRow, { borderColor: colors.border }]}>
+        <View style={styles.flex}>
+          <AppText variant="label">Missed-day nudges</AppText>
+          <AppText variant="caption" tone="muted">
+            A gentle reminder if you skip a day, and before your streak ends.
+          </AppText>
+        </View>
+        <Switch
+          value={nudgesOn}
+          onValueChange={(v) => {
+            haptic.selection();
+            useUserStore.getState().setMissedDayNudges(v);
+            void syncNudges();
+          }}
+          trackColor={{ true: colors.primary, false: colors.border }}
+          accessibilityLabel="Missed-day nudges"
+        />
+      </View>
+
       <TimePickerSheet
         visible={editing !== null}
         title={editing === 'new' ? 'New reminder' : 'Edit reminder'}
@@ -161,4 +181,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   paused: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  nudgeRow: { borderBottomWidth: 0, borderTopWidth: StyleSheet.hairlineWidth, marginTop: spacing.xs },
 });

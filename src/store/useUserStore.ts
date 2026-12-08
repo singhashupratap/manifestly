@@ -79,6 +79,8 @@ interface Preferences {
   affirmationLanguage: AffirmationLanguage;
   /** Masculine / feminine wording for gendered languages. */
   grammarForm: GrammarForm;
+  /** "We missed you" / streak-at-risk nudges. Missing in old saves = on. */
+  missedDayNudges?: boolean;
 }
 
 interface UserState {
@@ -99,6 +101,7 @@ interface UserState {
   setProfilePhoto(uri: string | null): void;
   setGoals(goals: GoalId[]): void;
   setWish(wish: string, affirmationId: string | null): void;
+  setMissedDayNudges(on: boolean): void;
   completeOnboarding(): void;
   markTrialOfferSeen(): void;
   markUpsellShown(): void;
@@ -148,6 +151,7 @@ const initialState = {
     feedCategories: ['everyday'] as AffirmationCategoryId[],
     affirmationLanguage: defaultAffirmationLanguage(deviceLocale()),
     grammarForm: 'm' as GrammarForm,
+    missedDayNudges: true,
   },
   reminders: [] as Reminder[],
   notificationPermission: 'undetermined' as NotificationPermission,
@@ -195,6 +199,7 @@ export const useUserStore = create<UserState>()(
       setAffirmationFont: (affirmationFont) => set((s) => ({ preferences: { ...s.preferences, affirmationFont } })),
       setAffirmationLanguage: (affirmationLanguage) => set((s) => ({ preferences: { ...s.preferences, affirmationLanguage } })),
       setGrammarForm: (grammarForm) => set((s) => ({ preferences: { ...s.preferences, grammarForm } })),
+      setMissedDayNudges: (missedDayNudges) => set((s) => ({ preferences: { ...s.preferences, missedDayNudges } })),
       setAppearance: (appearance) => set((s) => ({ preferences: { ...s.preferences, appearance } })),
       setThemeEverywhere: (themeEverywhere) => set((s) => ({ preferences: { ...s.preferences, themeEverywhere } })),
       setHapticsEnabled: (hapticsEnabled) => set((s) => ({ preferences: { ...s.preferences, hapticsEnabled } })),
