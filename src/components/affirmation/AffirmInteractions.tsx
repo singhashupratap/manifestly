@@ -11,7 +11,6 @@ import Animated, {
   useSharedValue,
   withDelay,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -137,11 +136,16 @@ export function HeartBurst({ trigger }: { trigger: number }) {
   const v = useSharedValue(0);
   useEffect(() => {
     if (!trigger) return;
+    // Fixed timings (pop 220 ms, hold 280 ms, fade 260 ms): a spring here took seconds to settle
+    // before the fade could start, so the heart lingered on screen.
     v.value = 0;
-    v.value = withSequence(withSpring(1, { damping: 9, stiffness: 220 }), withDelay(350, withTiming(2, { duration: 350 })));
+    v.value = withSequence(
+      withTiming(1, { duration: 220, easing: Easing.out(Easing.back(2)) }),
+      withDelay(280, withTiming(2, { duration: 260, easing: Easing.in(Easing.quad) })),
+    );
   }, [trigger, v]);
   const style = useAnimatedStyle(() => ({
-    opacity: v.value <= 1 ? v.value : 2 - v.value,
+    opacity: v.value <= 1 ? Math.min(1, v.value * 1.5) : Math.max(0, 2 - v.value),
     transform: [{ scale: v.value <= 1 ? 0.4 + v.value * 0.8 : 1.2 + (v.value - 1) * 0.3 }],
   }));
   return (
