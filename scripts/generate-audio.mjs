@@ -15,10 +15,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SR = 32000;
+/** Full-band 48 kHz: 32 kHz cut the top off every sound and added encoder artefacts. */
+const SR = 48000;
 const LOOP_SECONDS = 60;
 const FADE_SECONDS = 3;
-const BITRATE = '96k';
+/** 160 kbps AAC is near-transparent for these pads and noise beds (96 kbps swirled on rain and reverb tails). */
+const BITRATE = '160k';
 /** Integrated loudness of every bundled track (phone apps sit around -14..-11 LUFS). */
 const TARGET_LUFS = -12;
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'audio');
@@ -149,16 +151,17 @@ function normalize([L, R], peak = 0.8) {
   return [L, R];
 }
 
+/** 32-bit float WAV, so quiet reverb tails are not quantised before the encoder. */
 function toWav([L, R]) {
-  const bytes = L.length * 4;
+  const bytes = L.length * 8;
   const buf = Buffer.alloc(44 + bytes);
   buf.write('RIFF', 0); buf.writeUInt32LE(36 + bytes, 4); buf.write('WAVE', 8);
-  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);
-  buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34);
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(3, 20); buf.writeUInt16LE(2, 22);
+  buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 8, 28); buf.writeUInt16LE(8, 32); buf.writeUInt16LE(32, 34);
   buf.write('data', 36); buf.writeUInt32LE(bytes, 40);
   for (let i = 0; i < L.length; i += 1) {
-    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, L[i])) * 32767), 44 + i * 4);
-    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, R[i])) * 32767), 46 + i * 4);
+    buf.writeFloatLE(L[i], 44 + i * 8);
+    buf.writeFloatLE(R[i], 48 + i * 8);
   }
   return buf;
 }
@@ -309,19 +312,21 @@ function lofiAmbient() {
   return renderLoop(LOOP_SECONDS, (t) => {
     const [pl, pr] = chordProgression(t, chords, 15);
     const [ml, mr] = mel(t);
-    const crackle = rnd() < 0.0015 ? (rnd() * 2 - 1) * 0.25 : 0;
-    const hiss = tape(rnd() * 2 - 1) * 0.05;
-    return [pl * 0.9 + ml + crackle + hiss, pr * 0.9 + mr + crackle + hiss];
+    // A whisper of tape warmth only: the old vinyl crackle read as noise on phone speakers.
+    const hiss = tape(rnd() * 2 - 1) * 0.008;
+    return [pl * 0.9 + ml + hiss, pr * 0.9 + mr + hiss];
   }, reverb({ room: 0.82, wet: 0.3 }));
 }
 
 function deepSleepDrone() {
   const rnd = mulberry32(55);
-  const lp = onePole(180);
+  // Two poles so the rumble stays a low hum instead of leaking hiss.
+  const lp1 = onePole(160), lp2 = onePole(160);
+  const lp = (x) => lp2(lp1(x)) * 1.6;
   return renderLoop(LOOP_SECONDS, (t) => {
     const slow = 0.7 + 0.3 * Math.sin(TAU * (1 / 20) * t);
     const base = (det) => 0.5 * Math.sin(TAU * 110 * (1 + det) * t) + 0.35 * Math.sin(TAU * 55 * t) + 0.05 * Math.sin(TAU * 165 * t);
-    const rumble = lp(rnd() * 2 - 1) * 0.6;
+    const rumble = lp(rnd() * 2 - 1) * 0.45;
     // 2 Hz difference between ears: a gentle delta-range pulse.
     return [(base(0) + rumble) * slow * 0.5, (base(2 / 110) + rumble) * slow * 0.5];
   }, reverb({ room: 0.9, wet: 0.35, damp: 0.5 }));
@@ -512,8 +517,9 @@ try {
     const outPath = join(OUT_DIR, `${name}.m4a`);
     writeFileSync(wavPath, toWav(normalize(make())));
     const gain = TARGET_LUFS - integratedLoudness(wavPath);
-    const filter = `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:attack=5:release=80:level=false`;
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavPath, '-af', filter, '-c:a', 'aac', '-b:a', BITRATE, '-movflags', '+faststart', outPath]);
+    // Slow attack/release: catches the few loud peaks without the pumping and grit of a fast limiter.
+    const filter = `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:attack=12:release=400:level=false`;
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavPath, '-af', filter, '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', BITRATE, '-ar', String(SR), '-movflags', '+faststart', outPath]);
     console.log(`✓ ${name}.m4a (${(statSync(outPath).size / 1024).toFixed(0)} KB, ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB → ${integratedLoudness(outPath).toFixed(1)} LUFS)`);
   }
 } finally {

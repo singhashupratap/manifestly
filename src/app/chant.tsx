@@ -22,7 +22,7 @@ import { AppText, BottomSheet, Button, IconButton, PressableScale, TextField } f
 import { fontFamilies, radii, spacing } from '@/constants/theme';
 import { AFFIRMATIONS, getAffirmation } from '@/data/affirmations';
 import { localizedText } from '@/data/i18n';
-import { canUseCustomChantTarget, hasPro } from '@/features/gating';
+import { FREE_LIMITS, canUseChantTarget, canUseCustomChantTarget, hasPro } from '@/features/gating';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { openPaywall, useGate } from '@/hooks/useGate';
 import { toDayKey } from '@/lib/dates';
@@ -112,6 +112,17 @@ export default function ChantScreen() {
     if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
   }, []);
 
+  // Free rounds stop at 10 (e.g. after a trial ends, or the old default of 108).
+  const pro = hasPro(tier);
+  useEffect(() => {
+    if (pro) return;
+    const s = useChantStore.getState();
+    if (s.target > FREE_LIMITS.maxChantCount) {
+      s.setTarget(FREE_LIMITS.maxChantCount);
+      if (s.count >= FREE_LIMITS.maxChantCount) setCelebrating(true);
+    }
+  }, [pro]);
+
   // A finished round reopens as "complete" until the user picks what is next.
   useEffect(() => {
     if (count >= target && count > 0) setCelebrating(true);
@@ -160,6 +171,7 @@ export default function ChantScreen() {
   };
 
   const chooseTarget = (t: number) => {
+    if (!guard(canUseChantTarget(tier, t))) return;
     const s = useChantStore.getState();
     s.setTarget(t);
     if (s.count >= t) s.resetRound();
@@ -210,7 +222,13 @@ export default function ChantScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targets} style={styles.targetScroll}>
         {CHANT_TARGETS.map((t) => (
-          <TargetChip key={t} label={String(t)} selected={target === t} onPress={() => chooseTarget(t)} />
+          <TargetChip
+            key={t}
+            label={String(t)}
+            selected={target === t}
+            onPress={() => chooseTarget(t)}
+            trailing={canUseChantTarget(tier, t).allowed ? undefined : <Crown size={13} color="#FFD27A" />}
+          />
         ))}
         <TargetChip
           label={isCustomTarget ? `${target}` : 'Custom'}
@@ -291,9 +309,10 @@ export default function ChantScreen() {
         <Celebration
           target={target}
           cheer={cheer}
-          nextTarget={nextTarget}
+          nextTarget={pro ? nextTarget : 108}
+          nextLabel={pro ? undefined : 'Chant a full 108 with Pro 👑'}
           onAgain={again}
-          onNext={nextTarget ? () => chooseTarget(nextTarget) : undefined}
+          onNext={pro ? (nextTarget ? () => chooseTarget(nextTarget) : undefined) : () => openPaywall('chantLimit')}
           onDone={() => {
             router.back();
             maybeAskForReview('chantTarget');
@@ -353,6 +372,7 @@ function Celebration({
   target,
   cheer,
   nextTarget,
+  nextLabel,
   onAgain,
   onNext,
   onDone,
@@ -361,6 +381,7 @@ function Celebration({
   target: number;
   cheer: string;
   nextTarget: number | null;
+  nextLabel?: string;
   onAgain: () => void;
   onNext?: () => void;
   onDone: () => void;
@@ -394,7 +415,7 @@ function Celebration({
           {cheer}
         </AppText>
         <View style={styles.celebrationActions}>
-          {onNext && nextTarget ? <Button title={`Level up to ${nextTarget}`} variant="gold" onPress={onNext} /> : null}
+          {onNext && nextTarget ? <Button title={nextLabel ?? `Level up to ${nextTarget}`} variant="gold" onPress={onNext} /> : null}
           <Button title="Chant again" variant="secondary" onPress={onAgain} />
           <PressableScale onPress={onDone} accessibilityRole="button" accessibilityLabel="Done" style={styles.doneButton}>
             <AppText variant="label" color="#FFFFFF">

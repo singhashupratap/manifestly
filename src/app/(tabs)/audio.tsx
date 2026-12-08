@@ -9,6 +9,7 @@ import { MeditationLibrary } from '@/components/audio/MeditationLibrary';
 import { MixerCard } from '@/components/audio/MixerCard';
 import { RecorderCard, type RecordedTake } from '@/components/audio/RecorderCard';
 import { RecordingRow } from '@/components/audio/RecordingRow';
+import { RepeatSheet } from '@/components/audio/RepeatSheet';
 import { SaveRecordingSheet } from '@/components/audio/SaveRecordingSheet';
 import { SleepLoopCard } from '@/components/audio/SleepLoopCard';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
@@ -16,6 +17,8 @@ import { AppText, GlassCard, SegmentedControl } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useGate } from '@/hooks/useGate';
+import { useEntitlement } from '@/hooks/useEntitlement';
+import { canRepeatRecording, hasPro } from '@/features/gating';
 import { createId } from '@/lib/id';
 import * as engine from '@/services/audioEngine';
 import { haptic } from '@/services/haptics';
@@ -46,6 +49,8 @@ export default function AudioScreen() {
   const tabSpace = useTabBarSpace();
   const { colors } = useAppTheme();
   const guard = useGate();
+  const { tier } = useEntitlement();
+  const [repeatFor, setRepeatFor] = useState<VoiceRecording | null>(null);
   const [tab, setTab] = useState<Tab>('voice');
 
   const recordings = useAudioLibraryStore((s) => s.recordings);
@@ -95,7 +100,21 @@ export default function AudioScreen() {
       engine.togglePlayPause();
       return;
     }
-    void engine.playVoiceSession([rec], { loop: false, title: rec.title });
+    // Repeats are Pro: after a downgrade a saved repeat quietly plays once.
+    const repeat = canRepeatRecording(tier, rec.repeat ?? 1).allowed ? (rec.repeat ?? 1) : 1;
+    void engine.playVoiceSession([rec], { loop: repeat === 0, title: rec.title, repeat });
+  };
+
+  const chooseRepeat = (n: number) => {
+    if (!repeatFor) return;
+    if (!canRepeatRecording(tier, n).allowed) {
+      setRepeatFor(null);
+      guard(canRepeatRecording(tier, n));
+      return;
+    }
+    useAudioLibraryStore.getState().setRecordingRepeat(repeatFor.id, n);
+    haptic.selection();
+    setRepeatFor(null);
   };
 
   const confirmDelete = (rec: VoiceRecording) => {
@@ -172,6 +191,8 @@ export default function AudioScreen() {
                     playing={playingRecordingId === rec.id && status === 'playing'}
                     onTogglePlay={() => togglePlay(rec)}
                     onMore={() => openMore(rec)}
+                    onRepeat={() => setRepeatFor(rec)}
+                    repeatLocked={!hasPro(tier)}
                   />
                 ))
               )}
@@ -189,6 +210,7 @@ export default function AudioScreen() {
         )}
       </ScrollView>
 
+      <RepeatSheet recording={repeatFor} tier={tier} onClose={() => setRepeatFor(null)} onChoose={chooseRepeat} />
       <CoachTour id="audio" steps={AUDIO_TOUR} enabled={tab === 'voice' && pendingTake === null} />
       <SaveRecordingSheet
         visible={pendingTake !== null}

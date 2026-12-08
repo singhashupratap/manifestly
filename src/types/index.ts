@@ -139,6 +139,8 @@ export interface VoiceRecording {
   uri: string;
   durationMs: number;
   createdAt: string;
+  /** Plays in a row when tapped: 1 (default), 3, 11… or 0 for an endless loop. Repeats are Pro. */
+  repeat?: number;
   /** Optional affirmation text the user read while recording. */
   script: string | null;
 }
@@ -207,6 +209,8 @@ export type PaywallReason =
   | 'boardLimit'
   | 'photoLimit'
   | 'wishes'
+  | 'chantLimit'
+  | 'voiceRepeat'
   | 'mindMovie'
   | 'journalHistory'
   | 'streakInsights'
