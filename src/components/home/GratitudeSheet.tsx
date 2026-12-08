@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { AppText, BottomSheet, Button, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, Chip, TextField } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { GRATITUDE_PROMPTS } from '@/data/goals';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -9,6 +9,18 @@ import { daySeed, toDayKey } from '@/lib/dates';
 import { useJournalStore } from '@/store/useJournalStore';
 
 const SECONDS = 60;
+
+/** Tap-to-fill gratitude ideas; four are shown each day. */
+const IDEAS: { emoji: string; text: string }[] = [
+  { emoji: '👨‍👩‍👧', text: 'my family' },
+  { emoji: '🌿', text: 'my health' },
+  { emoji: '🏡', text: 'a safe home' },
+  { emoji: '🤝', text: 'a good friend' },
+  { emoji: '🍲', text: 'a warm meal' },
+  { emoji: '☀️', text: 'this new day' },
+  { emoji: '💼', text: 'my work' },
+  { emoji: '🙏', text: 'a lesson I learned' },
+];
 
 /** Ritual step 3: a guided one-minute gratitude practice that saves into today's journal. */
 export function GratitudeSheet({ visible, onClose, onComplete }: { visible: boolean; onClose: () => void; onComplete: () => void }) {
@@ -19,6 +31,12 @@ export function GratitudeSheet({ visible, onClose, onComplete }: { visible: bool
   const [remaining, setRemaining] = useState(SECONDS);
   const progress = useSharedValue(0);
   const prompt = GRATITUDE_PROMPTS[daySeed(today) % GRATITUDE_PROMPTS.length];
+  const ideas = Array.from({ length: 4 }, (_, i) => IDEAS[(daySeed(today) + i * 3) % IDEAS.length]);
+  const addIdea = (idea: string) => {
+    const cur = text.trim();
+    if (cur.toLowerCase().includes(idea)) return;
+    setText(cur ? `${cur.replace(/[.\s]+$/, '')}, ${idea}` : `I am grateful for ${idea}`);
+  };
 
   useEffect(() => {
     if (!visible) return;
@@ -64,6 +82,11 @@ export function GratitudeSheet({ visible, onClose, onComplete }: { visible: bool
         style={styles.input}
         accessibilityLabel="What are you grateful for?"
       />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ideas} keyboardShouldPersistTaps="handled">
+        {ideas.map((i) => (
+          <Chip key={i.text} emoji={i.emoji} label={i.text} selected={text.toLowerCase().includes(i.text)} onPress={() => addIdea(i.text)} />
+        ))}
+      </ScrollView>
       <Button title="Save to Journal" onPress={save} disabled={!text.trim()} />
     </BottomSheet>
   );
@@ -73,5 +96,6 @@ const styles = StyleSheet.create({
   timer: { gap: spacing.xs },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
+  ideas: { gap: spacing.xs },
   input: { minHeight: 110, paddingTop: spacing.md, textAlignVertical: 'top' },
 });

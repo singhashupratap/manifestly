@@ -35,7 +35,6 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'journal', label: 'Journal' },
 ];
 /** The "made it by hand?" tip shows until a board has this many photos. */
-const HANDMADE_TIP_UNTIL = 4;
 const H_PAD = spacing.lg;
 
 /** Screen 8 — Vision board (masonry + Mind Movie) and quick journal with calendar. */
@@ -215,6 +214,7 @@ function BoardTab({ tier, guard }: TabProps) {
 
   return (
     <>
+      {board.items.length > 0 ? (
       <CoachTarget id="vision.movie">
       <Button
         title="Play Mind Movie"
@@ -224,6 +224,7 @@ function BoardTab({ tier, guard }: TabProps) {
         accessibilityHint="Plays your vision photos as a slideshow with your affirmations and music"
       />
       </CoachTarget>
+      ) : null}
 
       <View style={styles.boardRow}>
         <PressableScale
@@ -261,7 +262,16 @@ function BoardTab({ tier, guard }: TabProps) {
         </CoachTarget>
       </View>
 
-      <View style={styles.tabs} accessibilityRole="tablist" ref={coachRef('vision.tabs')} collapsable={false}>
+      {board.items.length > 0 ? (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.tabsScroll}
+        contentContainerStyle={styles.tabs}
+        accessibilityRole="tablist"
+        ref={coachRef('vision.tabs')}
+        collapsable={false}
+      >
         {VISION_CATEGORIES.map((c) => {
           const selected = filter === c.id;
           const proOnly = isProVisionCategory(c.id);
@@ -288,22 +298,18 @@ function BoardTab({ tier, guard }: TabProps) {
                 },
               ]}
             >
-              {proOnly ? (
-                <View style={[styles.proBadge, { backgroundColor: colors.gold }]}>
-                  <Crown size={9} color="#3A2A05" />
-                  <AppText style={styles.proBadgeText}>PRO</AppText>
-                </View>
-              ) : null}
               <AppText style={styles.tabEmoji}>{c.emoji}</AppText>
               <AppText variant="caption" numberOfLines={1} color={selected ? colors.primary : colors.text} style={styles.tabLabel}>
                 {c.title}
               </AppText>
+              {proOnly && !pro ? <Crown size={12} color={colors.gold} /> : null}
             </PressableScale>
           );
         })}
-      </View>
+      </ScrollView>
+      ) : null}
 
-      {!pro ? (
+      {!pro && board.items.length > 0 ? (
         <PressableScale
           onPress={() => guard({ allowed: false, reason: 'photoLimit' })}
           accessibilityRole="button"
@@ -333,36 +339,28 @@ function BoardTab({ tier, guard }: TabProps) {
         </AppText>
       ) : null}
 
-      <VisionGrid items={items} onAdd={addPhotos} onOpen={setEditing} showAdd={!importing} locked={atLimit} horizontalPadding={H_PAD} />
-
-      {board.items.length < HANDMADE_TIP_UNTIL ? (
-        <PressableScale
-          onPress={addPhotos}
-          disabled={importing}
-          accessibilityRole="button"
-          accessibilityLabel="Made a vision board by hand? Take a photo of it and add it here, so you can see your vision board any time."
-          style={[styles.handmade, { borderColor: colors.border }]}
-          pressedScale={0.98}
-        >
-          <View style={[styles.handmadeIcon, { backgroundColor: colors.primarySoft }]}>
-            <Camera size={18} color={colors.primary} />
+      {board.items.length > 0 ? (
+        <VisionGrid items={items} onAdd={addPhotos} onOpen={setEditing} showAdd={!importing} locked={atLimit} horizontalPadding={H_PAD} />
+      ) : (
+        <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.heroIcon, { backgroundColor: colors.primarySoft }]}>
+            <ImagePlus size={30} color={colors.primary} />
           </View>
-          <View style={styles.flex}>
-            <AppText variant="label" style={styles.handmadeTitle}>
-              Made your vision board by hand? ✍️
+          <AppText variant="title" align="center" style={styles.heroTitle}>
+            Start your vision board
+          </AppText>
+          <AppText variant="body" tone="muted" align="center">
+            Add photos of the home, travels, career and love you are calling in. Write your own words on them and look at them daily.
+          </AppText>
+          <Button title="Add your first photo" icon={<ImagePlus size={18} color={colors.onPrimary} />} onPress={addPhotos} loading={importing} style={styles.heroButton} />
+          <PressableScale onPress={addPhotos} disabled={importing} accessibilityRole="button" style={styles.heroLink} hapticStyle="selection">
+            <Camera size={15} color={colors.primary} />
+            <AppText variant="label" tone="primary">
+              Made one by hand? Snap a photo of it
             </AppText>
-            <AppText variant="caption" tone="muted" style={styles.handmadeBody}>
-              Take a photo of it with your phone and add it here, so you can see your vision board any time.
-            </AppText>
-          </View>
-        </PressableScale>
-      ) : null}
-
-      {board.items.length === 0 ? (
-        <AppText variant="body" tone="muted" align="center">
-          Add photos of the home, travels, career and love you are manifesting, then write your own words on them. Look at them daily.
-        </AppText>
-      ) : null}
+          </PressableScale>
+        </View>
+      )}
 
       <VisionItemSheet
         item={editing}
@@ -501,45 +499,24 @@ const styles = StyleSheet.create({
   usage: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
   dots: { flexDirection: 'row', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  tabsScroll: { marginHorizontal: -H_PAD },
+  tabs: { flexDirection: 'row', gap: spacing.xs, paddingHorizontal: H_PAD },
   tab: {
-    flexBasis: '22%',
-    flexGrow: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-  },
-  proBadge: {
-    position: 'absolute',
-    top: -7,
-    right: 4,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: radii.pill,
-  },
-  proBadgeText: { fontSize: 9, lineHeight: 12, color: '#3A2A05', fontFamily: fontFamilies.sansBold, letterSpacing: 0.4 },
-  tabEmoji: { fontSize: 18, lineHeight: 24 },
-  tabLabel: { fontFamily: fontFamilies.sansSemiBold },
-  handmade: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
+    gap: 5,
+    paddingVertical: 7,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.xl,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    opacity: 0.85,
   },
-  handmadeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  handmadeTitle: { opacity: 0.9 },
-  handmadeBody: { opacity: 0.85 },
+  hero: { alignItems: 'center', gap: spacing.sm, padding: spacing.xl, borderRadius: radii.xxl, borderWidth: 1 },
+  heroIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
+  heroTitle: { fontSize: 24, lineHeight: 30 },
+  heroButton: { alignSelf: 'stretch', marginTop: spacing.sm },
+  heroLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing.xs },
+  tabEmoji: { fontSize: 15, lineHeight: 20 },
+  tabLabel: { fontFamily: fontFamilies.sansSemiBold },
   sheetScroll: { flexGrow: 0 },
   sheetList: { gap: spacing.xs, paddingBottom: spacing.xs },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },

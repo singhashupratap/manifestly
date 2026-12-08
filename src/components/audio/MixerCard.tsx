@@ -14,7 +14,7 @@ import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import { usePlaybackStore } from '@/store/usePlaybackStore';
 
 /** Background sound mixer: soundscape picker + independent Voice / Music volume. */
-export function MixerCard() {
+export function MixerCard({ bare = false }: { bare?: boolean } = {}) {
   const { colors } = useAppTheme();
   const { tier } = useEntitlement();
   const guard = useGate();
@@ -52,9 +52,12 @@ export function MixerCard() {
     refreshVolumes();
   };
 
+  const Wrap = bare ? View : GlassCard;
   return (
-    <GlassCard>
-      <AppText variant="heading">Background sound</AppText>
+    <Wrap>
+      <AppText variant={bare ? 'label' : 'heading'} tone={bare ? 'muted' : undefined}>
+        Background sound
+      </AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipScroll}>
         {SOUNDSCAPES.map((s) => {
           const locked = !canUseSoundscape(tier, s).allowed;
@@ -74,7 +77,7 @@ export function MixerCard() {
 
       <VolumeRow icon={<Mic size={18} color={colors.textMuted} />} label="Voice" value={mixer.voiceVolume} onChange={(v) => setVolume('voiceVolume', v)} />
       <VolumeRow icon={<Music2 size={18} color={colors.textMuted} />} label="Music" value={mixer.musicVolume} onChange={(v) => setVolume('musicVolume', v)} />
-    </GlassCard>
+    </Wrap>
   );
 }
 

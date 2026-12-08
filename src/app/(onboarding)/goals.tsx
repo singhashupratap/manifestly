@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
-import { AppText, Button, Chip } from '@/components/ui';
+import { AppText, Button, Chip, TextField } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { GOALS } from '@/data/goals';
 import { useUserStore } from '@/store/useUserStore';
@@ -12,7 +12,12 @@ import type { GoalId } from '@/types';
 export default function GoalsStep() {
   const saved = useUserStore((s) => s.profile.goals);
   const setGoals = useUserStore((s) => s.setGoals);
+  const savedOther = useUserStore((s) => s.profile.otherGoal ?? '');
   const [selected, setSelected] = useState<GoalId[]>(saved);
+  const [otherOn, setOtherOn] = useState(savedOther.length > 0);
+  const [other, setOther] = useState(savedOther);
+  const otherText = otherOn ? other.trim() : '';
+  const count = selected.length + (otherText ? 1 : 0);
 
   const toggle = (id: GoalId) =>
     setSelected((cur) => (cur.includes(id) ? cur.filter((g) => g !== id) : [...cur, id]));
@@ -25,13 +30,13 @@ export default function GoalsStep() {
       footer={
         <>
           <AppText variant="caption" tone="subtle" align="center">
-            {selected.length === 0 ? 'Select at least one goal' : `${selected.length} selected`}
+            {count === 0 ? (otherOn ? 'Tell us in a few words' : 'Select at least one goal') : `${count} selected`}
           </AppText>
           <Button
             title="Continue"
-            disabled={selected.length === 0}
+            disabled={count === 0}
             onPress={() => {
-              setGoals(selected);
+              setGoals(selected, otherText);
               router.push('/wish');
             }}
           />
@@ -42,6 +47,18 @@ export default function GoalsStep() {
         {GOALS.map((g) => (
           <Chip key={g.id} large emoji={g.emoji} label={g.title} selected={selected.includes(g.id)} onPress={() => toggle(g.id)} />
         ))}
+        <Chip large emoji="✏️" label="Something else" selected={otherOn} onPress={() => setOtherOn((v) => !v)} />
+        {otherOn ? (
+          <TextField
+            value={other}
+            onChangeText={setOther}
+            placeholder="e.g. A baby, passing my exam, a new car"
+            maxLength={60}
+            autoFocus={!savedOther}
+            returnKeyType="done"
+            accessibilityLabel="What else are you manifesting?"
+          />
+        ) : null}
       </View>
     </OnboardingShell>
   );

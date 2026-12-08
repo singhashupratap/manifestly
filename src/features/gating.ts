@@ -220,7 +220,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Background themes', free: '5 free', pro: 'All premium' },
   { label: 'Your own photos as backgrounds', free: '—', pro: '✓' },
   { label: 'Own-voice recordings', free: 'Up to 3', pro: 'Unlimited' },
-  { label: 'Repeat a recording', free: 'Up to 10×', pro: '11× · 21× · 108× · any number' },
+  { label: 'Repeat a recording', free: 'Up to 10×', pro: 'Any number' },
   { label: 'Music & sound library', free: '2 sounds', pro: 'All 16' },
   { label: 'Sleep timer', free: '—', pro: '✓' },
   { label: 'Guided meditations', free: '3 + 60s previews', pro: 'All 12 · pick music' },

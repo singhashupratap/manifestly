@@ -89,7 +89,15 @@ interface UserState {
    * `wish`: the one wish written during onboarding (also saved as a custom affirmation,
    * whose id is `wishAffirmationId`, so editing the wish updates that affirmation).
    */
-  profile: { firstName: string; goals: GoalId[]; photoUri?: string | null; wish?: string; wishAffirmationId?: string | null };
+  profile: {
+    firstName: string;
+    goals: GoalId[];
+    /** Free-text goal from "Something else" in onboarding. */
+    otherGoal?: string;
+    photoUri?: string | null;
+    wish?: string;
+    wishAffirmationId?: string | null;
+  };
   auth: { status: AuthStatus; user: AuthUser | null };
   /** `lastUpsellAt`: epoch ms of the last proactive (milestone) paywall, to keep upsells rare. */
   onboarding: { completed: boolean; trialOfferSeen: boolean; lastUpsellAt?: number };
@@ -99,7 +107,7 @@ interface UserState {
 
   setFirstName(name: string): void;
   setProfilePhoto(uri: string | null): void;
-  setGoals(goals: GoalId[]): void;
+  setGoals(goals: GoalId[], otherGoal?: string): void;
   setWish(wish: string, affirmationId: string | null): void;
   setMissedDayNudges(on: boolean): void;
   completeOnboarding(): void;
@@ -165,9 +173,9 @@ export const useUserStore = create<UserState>()(
       setFirstName: (name) => set((s) => ({ profile: { ...s.profile, firstName: name.trim().slice(0, 40) } })),
       setProfilePhoto: (photoUri) => set((s) => ({ profile: { ...s.profile, photoUri } })),
 
-      setGoals: (goals) =>
+      setGoals: (goals, otherGoal) =>
         set((s) => ({
-          profile: { ...s.profile, goals },
+          profile: { ...s.profile, goals, ...(otherGoal !== undefined ? { otherGoal: otherGoal.trim().slice(0, 60) } : null) },
           preferences: { ...s.preferences, feedCategories: categoriesForGoals(goals) },
         })),
 

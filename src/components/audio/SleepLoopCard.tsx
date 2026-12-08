@@ -11,7 +11,7 @@ import { setSleepTimer } from '@/services/audioEngine';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 
 /** Sleep Loop Mode: plays every recording on repeat over the bed, with an optional sleep timer. */
-export function SleepLoopCard({ onPlayLoop, recordingCount }: { onPlayLoop: () => void; recordingCount: number }) {
+export function SleepLoopCard({ onPlayLoop, recordingCount, bare = false }: { onPlayLoop: () => void; recordingCount: number; bare?: boolean }) {
   const { colors } = useAppTheme();
   const { tier } = useEntitlement();
   const guard = useGate();
@@ -24,8 +24,9 @@ export function SleepLoopCard({ onPlayLoop, recordingCount }: { onPlayLoop: () =
     setSleepTimer(m);
   };
 
+  const Wrap = bare ? View : GlassCard;
   return (
-    <GlassCard>
+    <Wrap style={bare ? styles.bare : undefined}>
       <View style={styles.header}>
         <MoonStar size={20} color={colors.primary} />
         <AppText variant="heading" style={styles.flex}>
@@ -53,11 +54,12 @@ export function SleepLoopCard({ onPlayLoop, recordingCount }: { onPlayLoop: () =
         icon={<Repeat size={18} color="#FFFFFF" />}
         onPress={onPlayLoop}
       />
-    </GlassCard>
+    </Wrap>
   );
 }
 
 const styles = StyleSheet.create({
+  bare: { gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   desc: { marginTop: spacing.xs },
