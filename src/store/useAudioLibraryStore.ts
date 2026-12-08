@@ -7,6 +7,10 @@ import type { GateResult, VoiceRecording } from '@/types';
 import { getTier } from './useSubscriptionStore';
 import { track } from '@/services/analytics';
 
+/** Background music level out of 1 (the voice is always 1). */
+export const DEFAULT_MUSIC_VOLUME = 0.8;
+const OLD_DEFAULT_MUSIC_VOLUME = 0.45;
+
 interface MixerSettings {
   soundscapeId: string;
   voiceVolume: number;
@@ -35,7 +39,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 const initialState = {
   recordings: [] as VoiceRecording[],
-  mixer: { soundscapeId: DEFAULT_SOUNDSCAPE_ID, voiceVolume: 1, musicVolume: 0.45 },
+  mixer: { soundscapeId: DEFAULT_SOUNDSCAPE_ID, voiceVolume: 1, musicVolume: DEFAULT_MUSIC_VOLUME },
   sleepTimerMinutes: null as SleepTimerMinutes | null,
   downloads: {} as Record<string, string>,
 };
@@ -107,8 +111,16 @@ export const useAudioLibraryStore = create<AudioLibraryState>()(
     }),
     {
       name: 'audio-library.v1',
-      version: 1,
+      version: 2,
       storage: zustandStorage,
+      migrate: (persisted, version) => {
+        const p = persisted as { mixer?: MixerSettings };
+        // v2: music was too quiet. Raise the old 45% default; keep any level the user chose.
+        if (version < 2 && p.mixer && Math.abs(p.mixer.musicVolume - OLD_DEFAULT_MUSIC_VOLUME) < 0.001) {
+          p.mixer = { ...p.mixer, musicVolume: DEFAULT_MUSIC_VOLUME };
+        }
+        return p as never;
+      },
       partialize: (s) => ({
         recordings: s.recordings,
         mixer: s.mixer,
