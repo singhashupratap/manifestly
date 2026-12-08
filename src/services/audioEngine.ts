@@ -22,7 +22,8 @@ const VOICE_GAP_MS = 1200;
 const FADE_OUT_MS = 10_000;
 const RITUAL_LISTEN_SECONDS = 60;
 const VOICE_LOAD_TIMEOUT_MS = 8000;
-const BED_UNDER_VOICE = 0.35;
+/** Music level under a spoken meditation, so the voice stays clear. */
+const BED_UNDER_VOICE = 0.45;
 /** How long free users can listen to a Pro meditation before the upsell. */
 export const MEDITATION_PREVIEW_SECONDS = 60;
 /** How long free users can audition a locked soundscape. */

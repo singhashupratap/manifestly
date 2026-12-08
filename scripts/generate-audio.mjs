@@ -5,8 +5,11 @@
  *
  * Usage: npm run generate:audio
  * Requires ffmpeg on PATH (encodes AAC .m4a). Writes to assets/audio/.
+ *
+ * Every file is loudness-matched to TARGET_LUFS (EBU R128) with a -1 dBFS peak limiter, so
+ * all soundscapes play equally loud and loud enough on a phone speaker at the default volume.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -16,6 +19,8 @@ const SR = 32000;
 const LOOP_SECONDS = 60;
 const FADE_SECONDS = 3;
 const BITRATE = '96k';
+/** Integrated loudness of every bundled track (phone apps sit around -14..-11 LUFS). */
+const TARGET_LUFS = -12;
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'audio');
 const TAU = Math.PI * 2;
 
@@ -484,6 +489,19 @@ const tracks = {
   chime,
 };
 
+/** EBU R128 integrated loudness (LUFS) of an audio file, measured by ffmpeg. */
+function integratedLoudness(path) {
+  // ffmpeg prints the ebur128 summary on stderr.
+  const { stderr } = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', path, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' });
+  return parseLoudness(stderr);
+}
+
+function parseLoudness(text) {
+  const matches = [...text.matchAll(/I:\s+(-?[\d.]+) LUFS/g)];
+  if (matches.length === 0) throw new Error('Could not measure loudness');
+  return Number(matches[matches.length - 1][1]);
+}
+
 const only = process.argv.slice(2);
 mkdirSync(OUT_DIR, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'manifest-audio-'));
@@ -493,8 +511,10 @@ try {
     const wavPath = join(tmp, `${name}.wav`);
     const outPath = join(OUT_DIR, `${name}.m4a`);
     writeFileSync(wavPath, toWav(normalize(make())));
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavPath, '-c:a', 'aac', '-b:a', BITRATE, '-movflags', '+faststart', outPath]);
-    console.log(`✓ ${name}.m4a (${(statSync(outPath).size / 1024).toFixed(0)} KB)`);
+    const gain = TARGET_LUFS - integratedLoudness(wavPath);
+    const filter = `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:attack=5:release=80:level=false`;
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavPath, '-af', filter, '-c:a', 'aac', '-b:a', BITRATE, '-movflags', '+faststart', outPath]);
+    console.log(`✓ ${name}.m4a (${(statSync(outPath).size / 1024).toFixed(0)} KB, ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB → ${integratedLoudness(outPath).toFixed(1)} LUFS)`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

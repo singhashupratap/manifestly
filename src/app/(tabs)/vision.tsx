@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Check, ChevronDown, Clapperboard, Crown, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react-native';
+import { Camera, Check, ChevronDown, Clapperboard, Crown, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { ScreenBackdrop } from '@/components/backgrounds/ScreenBackdrop';
@@ -33,6 +33,8 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'board', label: 'Vision Board' },
   { value: 'journal', label: 'Journal' },
 ];
+/** The "made it by hand?" tip shows until a board has this many photos. */
+const HANDMADE_TIP_UNTIL = 4;
 const H_PAD = spacing.lg;
 
 /** Screen 8 — Vision board (masonry + Mind Movie) and quick journal with calendar. */
@@ -265,6 +267,29 @@ function BoardTab({ tier, guard }: TabProps) {
 
       <VisionGrid items={items} onAdd={addPhotos} onOpen={setEditing} showAdd={!importing} locked={atLimit} horizontalPadding={H_PAD} />
 
+      {board.items.length < HANDMADE_TIP_UNTIL ? (
+        <PressableScale
+          onPress={addPhotos}
+          disabled={importing}
+          accessibilityRole="button"
+          accessibilityLabel="Made a vision board by hand? Take a photo of it and add it here, so you can see your vision board any time."
+          style={[styles.handmade, { borderColor: colors.border }]}
+          pressedScale={0.98}
+        >
+          <View style={[styles.handmadeIcon, { backgroundColor: colors.primarySoft }]}>
+            <Camera size={18} color={colors.primary} />
+          </View>
+          <View style={styles.flex}>
+            <AppText variant="label" style={styles.handmadeTitle}>
+              Made your vision board by hand? ✍️
+            </AppText>
+            <AppText variant="caption" tone="muted" style={styles.handmadeBody}>
+              Take a photo of it with your phone and add it here, so you can see your vision board any time.
+            </AppText>
+          </View>
+        </PressableScale>
+      ) : null}
+
       {board.items.length === 0 ? (
         <AppText variant="body" tone="muted" align="center">
           Add photos of the home, travels, career and love you are manifesting, then write your own words on them. Look at them daily.
@@ -409,6 +434,21 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   chipScroll: { marginHorizontal: -H_PAD, flexGrow: 0 },
   chips: { gap: spacing.xs, paddingHorizontal: H_PAD },
+  handmade: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    opacity: 0.85,
+  },
+  handmadeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  handmadeTitle: { opacity: 0.9 },
+  handmadeBody: { opacity: 0.85 },
   sheetScroll: { flexGrow: 0 },
   sheetList: { gap: spacing.xs, paddingBottom: spacing.xs },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },
