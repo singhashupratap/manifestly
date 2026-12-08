@@ -10,6 +10,7 @@ import { useAffirmationStore } from '@/store/useAffirmationStore';
 import { useAudioLibraryStore } from '@/store/useAudioLibraryStore';
 import { useChantStore } from '@/store/useChantStore';
 import { useVoiceStreakStore } from '@/store/useVoiceStreakStore';
+import { useAffirmStore } from '@/store/useAffirmStore';
 import { useJournalStore } from '@/store/useJournalStore';
 import { usePhotoThemeStore } from '@/store/usePhotoThemeStore';
 import { useProgressStore } from '@/store/useProgressStore';
@@ -51,6 +52,7 @@ const BACKED_UP_STORES = [
   usePhotoThemeStore,
   useReviewStore,
   useVoiceStreakStore,
+  useAffirmStore,
 ] as const;
 
 const storeName = (s: (typeof BACKED_UP_STORES)[number]) => s.persist.getOptions().name as string;
