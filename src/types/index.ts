@@ -143,7 +143,7 @@ export interface VoiceRecording {
   script: string | null;
 }
 
-export type VisionCategory = 'career' | 'travel' | 'home' | 'health' | 'love' | 'wealth';
+export type VisionCategory = 'career' | 'travel' | 'home' | 'health' | 'love' | 'wealth' | 'wishes';
 
 export interface VisionItem {
   id: string;
@@ -206,6 +206,7 @@ export type PaywallReason =
   | 'offlineDownload'
   | 'boardLimit'
   | 'photoLimit'
+  | 'wishes'
   | 'mindMovie'
   | 'journalHistory'
   | 'streakInsights'

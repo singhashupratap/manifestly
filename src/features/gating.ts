@@ -137,6 +137,18 @@ export function remainingPhotoSlots(tier: PlanTier, photosOnBoard: number): numb
   return Math.max(0, FREE_LIMITS.maxPhotosPerBoard - photosOnBoard);
 }
 
+/** Categories only Pro members can use on the vision board. */
+export const PRO_VISION_CATEGORIES: readonly import('@/types').VisionCategory[] = ['wishes'];
+
+export function isProVisionCategory(category: import('@/types').VisionCategory): boolean {
+  return PRO_VISION_CATEGORIES.includes(category);
+}
+
+export function canUseVisionCategory(tier: PlanTier, category: import('@/types').VisionCategory): GateResult {
+  if (hasPro(tier) || !isProVisionCategory(category)) return ALLOWED;
+  return { allowed: false, reason: 'wishes' };
+}
+
 export function canPlayMindMovie(tier: PlanTier): GateResult {
   return hasPro(tier) ? ALLOWED : { allowed: false, reason: 'mindMovie' };
 }
@@ -183,6 +195,7 @@ export const COMPARISON_ROWS: { label: string; free: string; pro: string }[] = [
   { label: 'Guided meditations', free: '3 + 60s previews', pro: 'All 12 · pick music' },
   { label: 'Offline downloads', free: '—', pro: '✓' },
   { label: 'Vision boards', free: '1 board · 2 photos', pro: 'Unlimited' },
+  { label: 'Wishes 🌠 vision category', free: '—', pro: '✓' },
   { label: '1-Tap Mind Movie', free: '—', pro: '✓' },
   { label: 'Journal history', free: 'Last 7 days', pro: 'Unlimited + insights' },
 ];
@@ -200,6 +213,7 @@ export const PAYWALL_COPY: Record<import('@/types').PaywallReason, { title: stri
   offlineDownload: { title: 'Meditate Anywhere, Offline', subtitle: 'Download sessions for flights and quiet places.' },
   boardLimit: { title: 'Dream Bigger', subtitle: 'Create unlimited vision boards for every area of life.' },
   photoLimit: { title: 'Add Every Dream', subtitle: 'Free boards hold 2 photos. Pro boards are unlimited.' },
+  wishes: { title: 'Manifest Anything You Wish', subtitle: 'Your dream car, your own land, that special someone — Wishes is a Pro category for every dream.' },
   mindMovie: { title: 'Watch Your Dreams Come Alive', subtitle: 'Your photos, your voice and music in a 1-tap Mind Movie.' },
   journalHistory: { title: 'Your Whole Journey, Saved', subtitle: 'See every journal entry, not just the last 7 days.' },
   streakInsights: { title: 'See Your Growth', subtitle: 'Unlock streak insights and ritual trends.' },

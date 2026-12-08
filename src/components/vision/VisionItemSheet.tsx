@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { Sparkles, Trash2 } from 'lucide-react-native';
+import { Crown, Sparkles, Trash2 } from 'lucide-react-native';
 import { AppText, BottomSheet, Button, Chip, PressableScale, SegmentedControl } from '@/components/ui';
 import { fontFamilies, radii, spacing } from '@/constants/theme';
 import { VISION_CATEGORIES, VISION_TEXT_IDEAS, VISION_TEXT_MAX } from '@/data/goals';
+import { canUseVisionCategory, isProVisionCategory } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useEntitlement } from '@/hooks/useEntitlement';
+import { openPaywall } from '@/hooks/useGate';
+import { haptic } from '@/services/haptics';
 import { mediaUri } from '@/services/mediaFiles';
 import type { VisionCategory, VisionItem, VisionTextStyle } from '@/types';
 import { DEFAULT_VISION_TEXT_STYLE, VISION_COLORS, VISION_FONTS, VISION_POSITIONS, VisionText } from './VisionText';
@@ -39,12 +43,15 @@ export function VisionItemSheet({
   const [caption, setCaption] = useState('');
   const [category, setCategory] = useState<VisionCategory>('career');
   const [textStyle, setTextStyle] = useState<VisionTextStyle>(DEFAULT_VISION_TEXT_STYLE);
+  const { tier } = useEntitlement();
+  const [lockedTapped, setLockedTapped] = useState(false);
 
   useEffect(() => {
     if (item) {
       setCaption(item.caption);
       setCategory(item.category);
       setTextStyle(item.textStyle ?? DEFAULT_VISION_TEXT_STYLE);
+      setLockedTapped(false);
     }
   }, [item]);
 
@@ -200,9 +207,41 @@ export function VisionItemSheet({
               </AppText>
               <View style={styles.chips}>
                 {VISION_CATEGORIES.map((c) => (
-                  <Chip key={c.id} label={c.title} emoji={c.emoji} selected={category === c.id} onPress={() => setCategory(c.id)} />
+                  <Chip
+                    key={c.id}
+                    label={c.title}
+                    emoji={c.emoji}
+                    selected={category === c.id}
+                    trailing={isProVisionCategory(c.id) ? <Crown size={14} color={colors.gold} /> : undefined}
+                    onPress={() => {
+                      // A photo already filed under a Pro category keeps it; free users just can't pick it.
+                      if (category !== c.id && !canUseVisionCategory(tier, c.id).allowed) {
+                        haptic.warning();
+                        setLockedTapped(true);
+                        return;
+                      }
+                      setCategory(c.id);
+                    }}
+                  />
                 ))}
               </View>
+              {lockedTapped ? (
+                <PressableScale
+                  onPress={() => {
+                    onClose();
+                    // Let the sheet close first, so the paywall is not hidden behind it.
+                    setTimeout(() => openPaywall('wishes'), 250);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Wishes is for Pro members. Go Pro"
+                  style={[styles.proNote, { backgroundColor: colors.goldSoft, borderColor: colors.gold }]}
+                >
+                  <Crown size={16} color={colors.gold} />
+                  <AppText variant="caption" style={styles.proNoteText}>
+                    🌠 Wishes is for Pro members. Tap to go Pro.
+                  </AppText>
+                </PressableScale>
+              ) : null}
             </View>
 
             <Button title={hasNext ? 'Save & next' : 'Save'} onPress={() => onSave({ caption: caption.trim(), category, textStyle })} />
@@ -215,6 +254,15 @@ export function VisionItemSheet({
 }
 
 const styles = StyleSheet.create({
+  proNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  proNoteText: { flex: 1, fontFamily: fontFamilies.sansSemiBold },
   scroll: { flexGrow: 0, marginHorizontal: -spacing.xl },
   body: {
     gap: spacing.lg,

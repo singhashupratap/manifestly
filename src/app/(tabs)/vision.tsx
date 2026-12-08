@@ -10,13 +10,13 @@ import { JournalCalendar, monthOf } from '@/components/journal/JournalCalendar';
 import { JournalEditor } from '@/components/journal/JournalEditor';
 import { JournalInsights } from '@/components/journal/JournalInsights';
 import { useTabBarSpace } from '@/components/navigation/TabBar';
-import { AppText, BottomSheet, Button, Chip, PressableScale, SegmentedControl } from '@/components/ui';
+import { AppText, BottomSheet, Button, PressableScale, SegmentedControl } from '@/components/ui';
 import { BoardNameSheet } from '@/components/vision/BoardNameSheet';
 import { VisionGrid } from '@/components/vision/VisionGrid';
 import { VisionItemSheet } from '@/components/vision/VisionItemSheet';
-import { radii, spacing } from '@/constants/theme';
+import { fontFamilies, radii, spacing } from '@/constants/theme';
 import { VISION_CATEGORIES } from '@/data/goals';
-import { FREE_LIMITS, canAddBoard, canAddPhoto, canPlayMindMovie, canViewJournalDay, hasPro, remainingPhotoSlots } from '@/features/gating';
+import { FREE_LIMITS, canAddBoard, canAddPhoto, canPlayMindMovie, canUseVisionCategory, isProVisionCategory, canViewJournalDay, hasPro, remainingPhotoSlots } from '@/features/gating';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import { useGate } from '@/hooks/useGate';
@@ -228,12 +228,47 @@ function BoardTab({ tier, guard }: TabProps) {
         </PressableScale>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipScroll}>
-        <Chip label="All" selected={filter === null} onPress={() => setFilter(null)} />
-        {VISION_CATEGORIES.map((c) => (
-          <Chip key={c.id} label={c.title} emoji={c.emoji} selected={filter === c.id} onPress={() => setFilter(filter === c.id ? null : c.id)} />
-        ))}
-      </ScrollView>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {VISION_CATEGORIES.map((c) => {
+          const selected = filter === c.id;
+          const proOnly = isProVisionCategory(c.id);
+          const locked = proOnly && !pro;
+          return (
+            <PressableScale
+              key={c.id}
+              onPress={() => {
+                if (!guard(canUseVisionCategory(tier, c.id))) return;
+                setFilter(filter === c.id ? null : c.id);
+              }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={proOnly ? `${c.title}, Pro` : c.title}
+              accessibilityHint={
+                locked ? 'Pro only. Opens Manifestly Pro' : selected ? 'Tap again to show every photo' : `Show only ${c.title} photos`
+              }
+              hapticStyle="selection"
+              style={[
+                styles.tab,
+                {
+                  backgroundColor: selected ? colors.primarySoft : locked ? colors.goldSoft : colors.surface,
+                  borderColor: selected ? colors.primary : proOnly ? colors.gold : colors.border,
+                },
+              ]}
+            >
+              {proOnly ? (
+                <View style={[styles.proBadge, { backgroundColor: colors.gold }]}>
+                  <Crown size={9} color="#3A2A05" />
+                  <AppText style={styles.proBadgeText}>PRO</AppText>
+                </View>
+              ) : null}
+              <AppText style={styles.tabEmoji}>{c.emoji}</AppText>
+              <AppText variant="caption" numberOfLines={1} color={selected ? colors.primary : colors.text} style={styles.tabLabel}>
+                {c.title}
+              </AppText>
+            </PressableScale>
+          );
+        })}
+      </View>
 
       {!pro ? (
         <PressableScale
@@ -432,8 +467,30 @@ const styles = StyleSheet.create({
   usage: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
   dots: { flexDirection: 'row', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  chipScroll: { marginHorizontal: -H_PAD, flexGrow: 0 },
-  chips: { gap: spacing.xs, paddingHorizontal: H_PAD },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  tab: {
+    flexBasis: '22%',
+    flexGrow: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+  },
+  proBadge: {
+    position: 'absolute',
+    top: -7,
+    right: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: radii.pill,
+  },
+  proBadgeText: { fontSize: 9, lineHeight: 12, color: '#3A2A05', fontFamily: fontFamilies.sansBold, letterSpacing: 0.4 },
+  tabEmoji: { fontSize: 18, lineHeight: 24 },
+  tabLabel: { fontFamily: fontFamilies.sansSemiBold },
   handmade: {
     flexDirection: 'row',
     alignItems: 'center',
