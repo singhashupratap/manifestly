@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Sparkles, X } from 'lucide-react-native';
@@ -38,7 +38,15 @@ export default function Paywall() {
   const [plan, setPlan] = useState<BillingPlan>('yearly');
   const selected = plans[plan];
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // Close exactly once: a purchase flips `isPro` (effect below) *and* resolves buyPlan,
+  // and going back twice would also pop the screen that opened the paywall.
+  const closed = useRef(false);
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   // Unlocked from elsewhere (restore, developer switch): nothing left to sell.
   useEffect(() => {
@@ -73,12 +81,16 @@ export default function Paywall() {
           </AppText>
         </Animated.View>
 
+        {/* Plans first: the price is the decision, so it is visible without scrolling. */}
         <Animated.View entering={FadeInDown.delay(100).duration(450)}>
-          <ComparisonTable />
+          <PlanSelector plans={plans} selected={plan} onSelect={setPlan} />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(180).duration(450)}>
-          <PlanSelector plans={plans} selected={plan} onSelect={setPlan} />
+        <Animated.View entering={FadeInDown.delay(180).duration(450)} style={styles.compare}>
+          <AppText variant="label" tone="muted" align="center">
+            Free vs Pro
+          </AppText>
+          <ComparisonTable />
         </Animated.View>
       </ScrollView>
 
@@ -109,6 +121,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.lg },
   scroll: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.xl },
   hero: { alignItems: 'center', gap: spacing.sm },
+  compare: { gap: spacing.sm },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radii.pill },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.sm },
   disclosure: { fontSize: 11, lineHeight: 15 },
