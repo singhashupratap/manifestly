@@ -5,6 +5,7 @@ import { radii, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { formatDuration } from '@/lib/dates';
 import type { VoiceRecording } from '@/types';
+import { moodMeta } from '@/data/recordingMoods';
 
 export interface RecordingRowProps {
   recording: VoiceRecording;
@@ -21,6 +22,7 @@ export const repeatLabel = (n: number | undefined) => (n === 0 ? '∞' : `${n ??
 
 export function RecordingRow({ recording, active, playing, onTogglePlay, onMore, onRepeat, repeatLocked }: RecordingRowProps) {
   const { colors } = useAppTheme();
+  const mood = moodMeta(recording.mood);
   const date = new Date(recording.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return (
     <View style={[styles.row, { backgroundColor: active ? colors.primarySoft : colors.surface, borderColor: active ? colors.primary : colors.border }]}>
@@ -37,7 +39,8 @@ export function RecordingRow({ recording, active, playing, onTogglePlay, onMore,
           {recording.title}
         </AppText>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {formatDuration(recording.durationMs / 1000)} · {date}
+          {mood ? `${mood.emoji} ${mood.label} · ` : ''}
+          {formatDuration(((recording.trimEndMs ?? recording.durationMs) - (recording.trimStartMs ?? 0)) / 1000)} · {date}
           {recording.script ? ` · “${recording.script}”` : ''}
         </AppText>
       </View>
