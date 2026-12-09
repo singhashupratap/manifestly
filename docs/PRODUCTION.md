@@ -108,7 +108,10 @@ It can never change once the app is in a store; `name` (shown under the icon) ca
    - **Google:** follow <https://supabase.com/docs/guides/auth/social-login/auth-google> (web client id and secret).
      The button stays hidden in real-login builds until you set `EXPO_PUBLIC_GOOGLE_SIGN_IN=true`
      (in `.env` and in the EAS environments).
-   - Authentication → URL Configuration → **Redirect URLs**: add `manifest://auth/callback`.
+   - Authentication → URL Configuration:
+     - **Site URL**: `manifest://auth/callback` (the default `http://localhost:3000` sends people to
+       an error page after Google sign-in if anything is off).
+     - **Redirect URLs**: add `manifest://auth/callback` and `manifest://**`.
    #### Email login codes
 
    How it works: the app calls Supabase → Supabase emails a 6-digit code → the user types it →
