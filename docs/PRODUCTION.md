@@ -357,3 +357,14 @@ Database), for example Metabase, Looker Studio or Grafana. Use a read-only role.
 - [ ] App Privacy / Data safety forms filled in
 - [ ] Google closed test with 12 testers for 14 days (new personal accounts)
 - [ ] Submit for review
+
+## Small APK for testers
+
+A plain `assembleRelease` builds native code for four CPU types (arm64, armv7, x86, x86_64), which makes the APK about 300 MB. Almost every phone today is arm64, so build just that one for sharing:
+
+```bash
+cd android
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+`useLegacyPackaging` (set through `expo-build-properties` in `app.json`) also stores native libraries compressed, which shrinks the download a lot. Run `npx expo prebuild -p android --clean` after pulling so the setting reaches the `android` folder. Play Store builds (`.aab`) are split per device by Google automatically, so this only matters for APKs you share by hand.
