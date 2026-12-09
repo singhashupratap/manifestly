@@ -42,3 +42,6 @@ yarn-error.*
 
 # env
 .env
+
+# Python packages (never part of the app)
+*.whl
