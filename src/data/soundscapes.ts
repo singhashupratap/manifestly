@@ -6,19 +6,19 @@ import type { Soundscape } from '@/types';
  */
 export const SOUNDSCAPES: Soundscape[] = [
   {
-    id: 'freq-432',
-    title: '432Hz Healing',
-    subtitle: 'Warm, grounding tone',
-    kind: 'frequency',
-    source: require('../../assets/audio/freq-432.m4a'),
-    isFree: true,
-  },
-  {
     id: 'soft-rain',
     title: 'Soft Rain',
     subtitle: 'Gentle rainfall',
     kind: 'nature',
     source: require('../../assets/audio/soft-rain.m4a'),
+    isFree: true,
+  },
+  {
+    id: 'freq-432',
+    title: '432Hz Healing',
+    subtitle: 'Warm, grounding tone',
+    kind: 'frequency',
+    source: require('../../assets/audio/freq-432.m4a'),
     isFree: true,
   },
   {
@@ -137,7 +137,8 @@ export const SOUNDSCAPES: Soundscape[] = [
 
 export const CHIME_SOURCE: number = require('../../assets/audio/chime.m4a');
 
-export const DEFAULT_SOUNDSCAPE_ID = 'freq-432';
+/** Music under your own voice by default: soft and wordless, so the voice stays clear. */
+export const DEFAULT_SOUNDSCAPE_ID = 'soft-rain';
 
 export function getSoundscape(id: string | null | undefined): Soundscape {
   return SOUNDSCAPES.find((s) => s.id === id) ?? SOUNDSCAPES[0];

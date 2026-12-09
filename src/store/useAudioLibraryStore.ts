@@ -116,13 +116,17 @@ export const useAudioLibraryStore = create<AudioLibraryState>()(
     }),
     {
       name: 'audio-library.v1',
-      version: 3,
+      version: 4,
       storage: zustandStorage,
       migrate: (persisted, version) => {
         const p = persisted as { mixer?: MixerSettings };
         // v3: music drowned the voice. Move anyone still on an old default to 5%; keep a level the user chose.
         if (version < 3 && p.mixer && OLD_DEFAULT_MUSIC_VOLUMES.some((v) => Math.abs(p.mixer!.musicVolume - v) < 0.001)) {
           p.mixer = { ...p.mixer, musicVolume: DEFAULT_MUSIC_VOLUME };
+        }
+        // v4: Soft Rain is the new default bed; move anyone still on the old 432Hz default.
+        if (version < 4 && p.mixer && p.mixer.soundscapeId === 'freq-432') {
+          p.mixer = { ...p.mixer, soundscapeId: DEFAULT_SOUNDSCAPE_ID };
         }
         return p as never;
       },
