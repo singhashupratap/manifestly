@@ -21,6 +21,8 @@ export interface AuthService {
   /** Restores a persisted session on launch. */
   getCurrentUser(): Promise<AuthUser | null>;
   isAppleAvailable(): Promise<boolean>;
+  /** Whether "Continue with Google" should be offered. */
+  isGoogleAvailable(): boolean;
   signInWithApple(): Promise<AuthResult>;
   signInWithGoogle(): Promise<AuthResult>;
   sendEmailOtp(email: string): Promise<{ ok: true } | { ok: false; message: string }>;
@@ -97,6 +99,10 @@ class SupabaseAuthService implements AuthService {
       if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return { status: 'cancelled' };
       return { status: 'error', message: message(e) };
     }
+  }
+
+  isGoogleAvailable() {
+    return config.googleSignInEnabled;
   }
 
   signInWithGoogle() {
@@ -212,6 +218,10 @@ class MockAuthService implements AuthService {
 
   signInWithApple() {
     return this.mockUser('apple', 'demo.apple@privaterelay.appleid.com');
+  }
+
+  isGoogleAvailable() {
+    return true;
   }
 
   signInWithGoogle() {

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { Check, Crown, Lock, Pencil, Trash2 } from 'lucide-react-native';
 import { AppText, BottomSheet, Button, IconButton, TextField } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
@@ -70,6 +70,10 @@ export function CustomAffirmationSheet({ visible, onClose, tier, onAdded }: Cust
   };
 
   const showComposer = canAdd || editing !== null;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const inputRef = useRef<TextInputInstance>(null);
+  // Keep the text box in view above the keyboard while typing.
+  const revealComposer = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
 
   return (
     <BottomSheet
@@ -78,7 +82,7 @@ export function CustomAffirmationSheet({ visible, onClose, tier, onAdded }: Cust
       title="My Affirmations"
       subtitle={pro ? 'Write as many as you like. They appear first in your feed.' : `Free plan: ${FREE_LIMITS.maxCustomAffirmations} personal affirmation. Pro: unlimited.`}
     >
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {custom.map((c, i) => {
           const locked = i >= visibleCount;
           return (
@@ -97,6 +101,7 @@ export function CustomAffirmationSheet({ visible, onClose, tier, onAdded }: Cust
                   onPress={() => {
                     setEditing(c.id);
                     setText(c.text);
+                    setTimeout(() => inputRef.current?.focus(), 50);
                   }}
                   accessibilityLabel="Edit affirmation"
                 />
@@ -109,6 +114,8 @@ export function CustomAffirmationSheet({ visible, onClose, tier, onAdded }: Cust
         {showComposer ? (
           <>
             <TextField
+              ref={inputRef}
+              onFocus={revealComposer}
               value={text}
               onChangeText={setText}
               placeholder="I am…"

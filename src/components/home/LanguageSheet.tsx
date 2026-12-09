@@ -18,9 +18,12 @@ export function LanguageSheet({ visible, onClose }: { visible: boolean; onClose:
   const language = useUserStore((s) => s.preferences.affirmationLanguage);
   const form = useUserStore((s) => s.preferences.grammarForm);
 
+  // Close right after a choice (a short beat so the tick is seen). "Speak to me as" for gendered
+  // languages stays available the next time the sheet is opened.
+  const closeSoon = () => setTimeout(onClose, 220);
   const choose = (id: AffirmationLanguage) => {
     useUserStore.getState().setAffirmationLanguage(id);
-    if (!languageMeta(id).gendered) onClose();
+    closeSoon();
   };
 
   return (
@@ -64,7 +67,10 @@ export function LanguageSheet({ visible, onClose }: { visible: boolean; onClose:
             <AppText variant="label" tone="muted">
               Speak to me as
             </AppText>
-            <SegmentedControl options={FORMS} value={form} onChange={(v) => useUserStore.getState().setGrammarForm(v)} />
+            <SegmentedControl options={FORMS} value={form} onChange={(v) => {
+                useUserStore.getState().setGrammarForm(v);
+                closeSoon();
+              }} />
           </View>
         ) : null}
       </ScrollView>

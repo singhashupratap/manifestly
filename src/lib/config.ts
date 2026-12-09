@@ -19,6 +19,7 @@ const env = {
   appStoreId: process.env.EXPO_PUBLIC_APP_STORE_ID,
   appleSignInAndroid: process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ANDROID,
   appEnv: process.env.EXPO_PUBLIC_APP_ENV,
+  googleSignIn: process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN,
 };
 
 const clean = (v: string | undefined) => (v && v.trim().length > 0 ? v.trim() : null);
@@ -70,6 +71,11 @@ export const config = {
    * needs an Apple Developer account (Services ID + key configured in Supabase).
    */
   appleSignInOnAndroid: clean(env.appleSignInAndroid)?.toLowerCase() === 'true',
+  /**
+   * Show "Continue with Google" with real (Supabase) sign-in. Off until the Google provider is
+   * set up in Supabase (docs/PRODUCTION.md); demo builds always show it.
+   */
+  googleSignInEnabled: clean(env.googleSignIn)?.toLowerCase() === 'true',
   /**
    * A store (production) build. It never sells through the demo store or shows developer
    * tools, even if a key is missing; purchases then fail politely instead of unlocking Pro for free.
