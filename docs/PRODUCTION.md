@@ -106,6 +106,8 @@ It can never change once the app is in a store; `name` (shown under the icon) ca
      - Add your bundle id as a Client ID (native sign-in on iPhone).
      - Add a Services ID plus key for the web flow on Android.
    - **Google:** follow <https://supabase.com/docs/guides/auth/social-login/auth-google> (web client id and secret).
+     The button stays hidden in real-login builds until you set `EXPO_PUBLIC_GOOGLE_SIGN_IN=true`
+     (in `.env` and in the EAS environments).
    - Authentication → URL Configuration → **Redirect URLs**: add `manifest://auth/callback`.
    #### Email login codes
 

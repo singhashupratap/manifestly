@@ -176,13 +176,15 @@ export default function SignIn() {
                   />
                 )
               ) : null}
-              <ProviderButton
-                label="Continue with Google"
-                icon={<GoogleIcon />}
-                loading={busy === 'google'}
-                disabled={disabled}
-                onPress={() => handle('google', () => auth.signInWithGoogle())}
-              />
+              {auth.isGoogleAvailable() ? (
+                <ProviderButton
+                  label="Continue with Google"
+                  icon={<GoogleIcon />}
+                  loading={busy === 'google'}
+                  disabled={disabled}
+                  onPress={() => handle('google', () => auth.signInWithGoogle())}
+                />
+              ) : null}
               <ProviderButton
                 label="Continue with Email"
                 icon={<Mail size={20} color={colors.text} />}

@@ -7,9 +7,10 @@ import type { GateResult, VoiceRecording } from '@/types';
 import { getTier } from './useSubscriptionStore';
 import { track } from '@/services/analytics';
 
-/** Background music level out of 1 (the voice is always 1). */
-export const DEFAULT_MUSIC_VOLUME = 0.8;
-const OLD_DEFAULT_MUSIC_VOLUME = 0.45;
+/** Background music level out of 1 (the voice is always 1). Low, so the voice stays clear. */
+export const DEFAULT_MUSIC_VOLUME = 0.05;
+/** Earlier defaults; a user still on one of them gets the new default. */
+const OLD_DEFAULT_MUSIC_VOLUMES = [0.45, 0.8];
 
 interface MixerSettings {
   soundscapeId: string;
@@ -115,12 +116,12 @@ export const useAudioLibraryStore = create<AudioLibraryState>()(
     }),
     {
       name: 'audio-library.v1',
-      version: 2,
+      version: 3,
       storage: zustandStorage,
       migrate: (persisted, version) => {
         const p = persisted as { mixer?: MixerSettings };
-        // v2: music was too quiet. Raise the old 45% default; keep any level the user chose.
-        if (version < 2 && p.mixer && Math.abs(p.mixer.musicVolume - OLD_DEFAULT_MUSIC_VOLUME) < 0.001) {
+        // v3: music drowned the voice. Move anyone still on an old default to 5%; keep a level the user chose.
+        if (version < 3 && p.mixer && OLD_DEFAULT_MUSIC_VOLUMES.some((v) => Math.abs(p.mixer!.musicVolume - v) < 0.001)) {
           p.mixer = { ...p.mixer, musicVolume: DEFAULT_MUSIC_VOLUME };
         }
         return p as never;

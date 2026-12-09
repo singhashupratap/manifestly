@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -42,6 +42,20 @@ export function BottomSheet({ visible, onClose, title, subtitle, children }: Bot
   const shown = useRef({ title, subtitle, children });
   if (visible) shown.current = { title, subtitle, children };
   const content = shown.current;
+
+  // Android: a translucent Modal in an edge-to-edge app is not resized by the keyboard, so
+  // KeyboardAvoidingView does nothing there. Lift the sheet by the keyboard height ourselves.
+  const [keyboardH, setKeyboardH] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !mounted) return;
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardH(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardH(0));
+    return () => {
+      show.remove();
+      hide.remove();
+      setKeyboardH(0);
+    };
+  }, [mounted]);
 
   /** 0 = hidden, 1 = open. */
   const progress = useSharedValue(0);
@@ -91,12 +105,21 @@ export function BottomSheet({ visible, onClose, title, subtitle, children }: Bot
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }, backdropStyle]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
-        <KeyboardAvoidingView style={styles.avoider} behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
+        <KeyboardAvoidingView
+          style={[styles.avoider, keyboardH > 0 && { paddingBottom: keyboardH }]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          pointerEvents="box-none"
+        >
           <Animated.View
             onLayout={(e) => {
               sheetH.value = e.nativeEvent.layout.height;
             }}
-            style={[styles.sheet, { backgroundColor: colors.surfaceElevated, paddingBottom: insets.bottom + spacing.lg }, sheetStyle]}
+            style={[
+              styles.sheet,
+              { backgroundColor: colors.surfaceElevated, paddingBottom: (keyboardH > 0 ? 0 : insets.bottom) + spacing.lg },
+              keyboardH > 0 && { maxHeight: screenH - keyboardH - insets.top - spacing.lg },
+              sheetStyle,
+            ]}
             accessibilityViewIsModal
           >
             <GestureDetector gesture={pan}>
