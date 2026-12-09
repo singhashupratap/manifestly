@@ -33,6 +33,9 @@ export interface AuthService {
   onSignedOut(listener: () => void): () => void;
 }
 
+/** Deep link that brings OAuth (Google / Apple on Android) back into the app. */
+export const OAUTH_REDIRECT_URL = `${config.scheme}://auth/callback`;
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const isValidEmail = (email: string) => EMAIL_RE.test(email.trim());
 
@@ -111,7 +114,10 @@ class SupabaseAuthService implements AuthService {
 
   private async oauthBrowserFlow(provider: 'google' | 'apple'): Promise<AuthResult> {
     try {
-      const redirectTo = Linking.createURL('auth/callback');
+      // Exactly the URL allowed in Supabase (Auth -> URL Configuration). Linking.createURL can vary
+      // between builds (e.g. `manifest:///auth/callback`), and an unlisted URL makes Supabase fall
+      // back to its Site URL (localhost:3000) instead of returning to the app.
+      const redirectTo = OAUTH_REDIRECT_URL;
       const { data, error } = await this.client.auth.signInWithOAuth({
         provider,
         options: { redirectTo, skipBrowserRedirect: true },
